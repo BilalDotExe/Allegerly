@@ -1,13 +1,14 @@
-from django.db import transaction
-from .models import StockMovement
+from businesses.db import atomic
+from .models import NEGATIVE_MOVEMENT_TYPES, POSITIVE_MOVEMENT_TYPES, Item, StockMovement
 from audit.services import log as audit_log
+from ledger import posting
 
 
-@transaction.atomic
+@atomic
 def create_stock_movement(item, movement_type, quantity, note, created_by, source=None):
-    if movement_type in ('sale', 'damaged', 'expired') and quantity > 0:
+    if movement_type in NEGATIVE_MOVEMENT_TYPES and quantity > 0:
         raise ValueError(f"{movement_type} movements must be negative.")
-    if movement_type in ('purchase', 'production', 'return') and quantity < 0:
+    if movement_type in POSITIVE_MOVEMENT_TYPES and quantity < 0:
         raise ValueError(f"{movement_type} movements must be positive.")
 
     movement = StockMovement(
@@ -16,6 +17,8 @@ def create_stock_movement(item, movement_type, quantity, note, created_by, sourc
         quantity=quantity,
         note=note,
         created_by=created_by,
+        # Snapshot of the standard cost; the journal values the movement with it.
+        unit_cost=item.cost_price,
     )
     if source is not None:
         from django.contrib.contenttypes.models import ContentType
@@ -26,7 +29,7 @@ def create_stock_movement(item, movement_type, quantity, note, created_by, sourc
     movement.save()
     return movement
 
-@transaction.atomic
+@atomic
 def log_expiry(item, quantity, date_noticed, created_by, note='', request=None):
     if quantity <= 0:
         raise ValueError("Expiry quantity must be positive.")
@@ -42,7 +45,7 @@ def log_expiry(item, quantity, date_noticed, created_by, note='', request=None):
         created_by=created_by,
     )
 
-    create_stock_movement(
+    movement = create_stock_movement(
         item=item,
         movement_type='expired',
         quantity=-quantity,
@@ -50,11 +53,12 @@ def log_expiry(item, quantity, date_noticed, created_by, note='', request=None):
         created_by=created_by,
         source=writeoff,
     )
+    posting.post_expiry(writeoff, movement, user=created_by)
     audit_log(created_by, 'expiry_logged', writeoff, request=request)
     return writeoff
 
 
-@transaction.atomic
+@atomic
 def adjust_stock(item, quantity, reason, created_by, request=None):
     if quantity == 0:
         raise ValueError("Adjustment quantity cannot be zero.")
@@ -68,6 +72,7 @@ def adjust_stock(item, quantity, reason, created_by, request=None):
         note=reason,
         created_by=created_by,
     )
+    posting.post_stock_adjustment(movement, user=created_by)
     audit_log(
         created_by,
         'stock_adjusted',
@@ -76,3 +81,20 @@ def adjust_stock(item, quantity, reason, created_by, request=None):
         request=request,
     )
     return movement
+
+
+@atomic
+def update_item(form, user, request=None):
+    """Save an item edit. If the cost price changed, revalue the stock on hand in the journal."""
+    old_cost = Item.objects.get(pk=form.instance.pk).cost_price
+    item = form.save()
+    if item.cost_price != old_cost:
+        stock = item.current_stock()
+        if stock:
+            posting.post_revaluation(item, old_cost, item.cost_price, stock, user=user)
+    if form.changed_data:
+        changes = {'fields': list(form.changed_data)}
+        if item.cost_price != old_cost:
+            changes['cost_price'] = f'{old_cost} -> {item.cost_price}'
+        audit_log(user, 'item_updated', item, changes=changes, request=request)
+    return item

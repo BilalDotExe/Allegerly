@@ -226,7 +226,39 @@ a:hover { color: var(--accent-strong); }
 .app-layout { min-height: calc(100vh - 68px); }
 
 /* ---------- Sidebar ---------- */
-.app-sidebar { width: var(--sidebar-width); position: fixed; top: 68px; bottom: 0; left: 0; z-index: 1010; flex-direction: column; overflow-x: hidden; padding: 0 14px 12px; background: var(--surface); border-right: 1px solid var(--line); }
+.app-sidebar { width: var(--sidebar-width); position: fixed; top: 68px; bottom: 0; left: 0; z-index: 1010; flex-direction: column; overflow: hidden; padding: 0 14px 12px; background: var(--surface); border-right: 1px solid var(--line); transition: width .3s var(--ease); }
+
+/* Top row: breadcrumbs (deeper pages) and the collapse button. */
+.sidebar-head { flex: none; min-height: 52px; display: flex; align-items: center; gap: 10px; margin: 0 -14px 4px; padding: 10px 14px 10px 26px; border-bottom: 1px solid var(--line); }
+.sidebar-head .sidebar-crumbs { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sidebar-toggle { flex: none; width: 30px; height: 30px; display: grid; place-items: center; margin-left: auto; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer; transition: background-color .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease); }
+.sidebar-toggle:hover { background: var(--hover-tint); color: var(--ink); }
+.sidebar-toggle:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+
+/* Collapsed to icons (desktop only; below 992px the sidebar is a drawer). Labels stay
+   in the markup, visually hidden, so links keep their names; sidebar.js shows them as
+   tooltips. Group headings turn into thin dividers. */
+:root[data-sidebar="collapsed"] { --sidebar-width: 72px; }
+[data-sidebar="collapsed"] .app-sidebar .sidebar-crumbs { display: none; }
+[data-sidebar="collapsed"] .app-sidebar .sidebar-head { justify-content: center; padding: 10px 0; }
+[data-sidebar="collapsed"] .app-sidebar .sidebar-toggle { margin: 0; }
+[data-sidebar="collapsed"] .app-sidebar .side-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-sidebar="collapsed"] .app-sidebar .side-link { justify-content: center; gap: 0; padding: 0; }
+[data-sidebar="collapsed"] .app-sidebar .side-link:hover { transform: none; }
+/* The rail never shows a scrollbar: rows are tighter so all 16 icons fit a laptop-height
+   window, and on a very short one the nav still scrolls by wheel, just without the bar
+   (a bar would eat the 72px width and clip the tiles). */
+[data-sidebar="collapsed"] .app-sidebar .sidebar-head { min-height: 48px; }
+[data-sidebar="collapsed"] .app-sidebar .side-nav { padding-top: 6px; padding-bottom: 6px; scrollbar-width: none; }
+[data-sidebar="collapsed"] .app-sidebar .side-nav::-webkit-scrollbar { display: none; }
+[data-sidebar="collapsed"] .app-sidebar .side-link { min-height: 30px; margin: 1px 0; }
+[data-sidebar="collapsed"] .app-sidebar .nav-group { margin-top: 5px; }
+[data-sidebar="collapsed"] .app-sidebar .nav-group-label { min-height: 9px; justify-content: center; padding: 0; pointer-events: none; }
+[data-sidebar="collapsed"] .app-sidebar .nav-group-label::before { content: ""; width: 24px; border-top: 1px solid var(--line); }
+[data-sidebar="collapsed"] .app-sidebar .nav-group-chevron { display: none; }
+.side-tip { position: fixed; z-index: 1080; padding: 6px 10px; border-radius: 8px; background: var(--tip-bg); color: #f4f8f6; box-shadow: inset 0 0 0 1px var(--tip-ring), 0 8px 20px -8px rgb(4 12 10 / 45%); font-size: 12px; font-weight: 550; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-4px, -50%); transition: opacity .15s var(--ease), transform .15s var(--ease); }
+.side-tip.on { opacity: 1; transform: translate(0, -50%); }
+@media (max-width: 991.98px) { .side-tip { display: none; } }
 .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(150deg, var(--accent-fill) 0%, var(--accent-fill-strong) 70%, var(--accent-fill-deep) 100%); box-shadow: inset 0 1px 1px rgb(255 255 255 / 35%), 0 8px 18px -8px var(--fill-shadow); color: var(--on-accent); font-family: var(--font-display); font-size: 17px; font-weight: 700; }
 
 /* Where you are: pinned above the nav, never scrolls away. */
@@ -247,16 +279,22 @@ a:hover { color: var(--accent-strong); }
     radial-gradient(farthest-side at 50% 0, var(--scroll-shadow), transparent) top / 100% 9px no-repeat scroll,
     radial-gradient(farthest-side at 50% 100%, var(--scroll-shadow), transparent) bottom / 100% 9px no-repeat scroll;
 }
-.side-link { position: relative; min-height: 36px; display: flex; align-items: center; gap: 11px; margin: 1px 0; padding: 0 12px; border-radius: 10px; color: var(--ink-2); font-size: 13px; font-weight: 450; transition: background-color .35s var(--ease), color .35s var(--ease), transform .35s var(--ease); }
+.side-link { position: relative; min-height: 38px; display: flex; align-items: center; gap: 10px; margin: 1px 0; padding: 0 10px; border-radius: 10px; color: var(--ink-2); font-size: 13px; font-weight: 450; transition: background-color .35s var(--ease), color .35s var(--ease), transform .35s var(--ease); }
 .side-link:hover { background: var(--hover-tint); color: var(--ink); transform: translateX(2px); }
-.side-link.active { background: var(--accent-soft); color: var(--accent-strong); font-weight: 550; box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 14%); }
-.nav-glyph { width: 18px; flex: none; color: var(--muted); font-size: 14px; line-height: 1; text-align: center; transition: color .35s var(--ease); }
+/* The current page: a green bar on the sidebar's edge, a filled icon tile and darker text. */
+.side-link.active { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.side-link.active:hover { transform: none; }
+/* Inside the row's edge: links in a group are clipped by the group's open/close animation. */
+.side-link.active::before { content: ""; position: absolute; top: 10px; bottom: 10px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent-fill); }
+/* Each glyph sits in a small tile, so the list has rhythm instead of 15 identical rows. */
+.nav-glyph { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-size: 13px; line-height: 1; text-align: center; transition: color .35s var(--ease), background-color .35s var(--ease), box-shadow .35s var(--ease); }
+.side-link:hover .nav-glyph { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)), 0 1px 2px rgb(18 44 35 / 8%); }
 .side-link:hover .nav-glyph { color: var(--ink-2); }
-.side-link.active .nav-glyph { color: var(--accent); }
+.side-link.active .nav-glyph, .side-link.active:hover .nav-glyph { background: var(--accent-fill); box-shadow: 0 4px 10px -4px var(--fill-shadow); color: var(--on-accent); }
 
 /* Collapsible groups (native <details>: keyboard and screen reader support for free). */
-.nav-group { margin-top: 10px; }
-.nav-group-label { min-height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 8px; color: var(--muted); font-size: 12px; font-weight: 550; list-style: none; cursor: pointer; user-select: none; transition: background-color .25s var(--ease), color .25s var(--ease); }
+.nav-group { margin-top: 16px; }
+.nav-group-label { min-height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-radius: 8px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; list-style: none; cursor: pointer; user-select: none; transition: background-color .25s var(--ease), color .25s var(--ease); }
 .nav-group-label::-webkit-details-marker { display: none; }
 .nav-group-label:hover { background: var(--hover-tint); color: var(--ink-2); }
 .nav-group-chevron { font-size: 9px; transition: transform .3s var(--ease); }
@@ -267,7 +305,7 @@ a:hover { color: var(--accent-strong); }
 .nav-group[open]::details-content { block-size: auto; }
 
 /* ---------- Page chrome ---------- */
-.app-main { width: calc(100% - var(--sidebar-width)); max-width: 1700px; margin-left: var(--sidebar-width); padding: 38px 42px 60px; }
+.app-main { width: calc(100% - var(--sidebar-width)); max-width: 1700px; margin-left: var(--sidebar-width); padding: 38px 42px 60px; transition: margin-left .3s var(--ease), width .3s var(--ease); }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 30px; }
 
 .page-heading h1 { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: clamp(28px, 2.4vw, 36px); font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
@@ -295,7 +333,7 @@ a:hover { color: var(--accent-strong); }
    Fixed-width digits wherever numbers sit in columns, stack in cards or change in place,
    so amounts, quantities and dates line up and do not jiggle. Letters are unaffected. */
 main table, .kpi-card, .summary-card, .seg-legend, .delta, .rank-list, .cc-label, .chart-legend,
-.panel-heading p, .table-heading p, .panel-more, .pagination, .expense-total, .expand-side,
+.panel-heading p, .table-heading p, .panel-more, .pager, .expense-total, .expand-side,
 main .card-body, main .form-control, main .form-select, .status-pill, .page-subtitle { font-variant-numeric: tabular-nums; }
 
 /* ---------- Tables ---------- */
@@ -421,6 +459,33 @@ a.btn.btn-outline-secondary { place-content: center; }
 .summary-card span { display: block; color: var(--faint); font-size: 11px; font-weight: 550; letter-spacing: .02em; }
 .summary-card strong { display: block; margin-top: 5px; color: var(--ink); font-size: 20px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .page-back { display: inline-block; margin-top: 20px; font-size: 12.5px; font-weight: 600; }
+
+/* ---------- Pagination (partials/_pagination.html, used by every list) ----------
+   Same 20px gap below the table as between stacked panels; the summary sits on the
+   left and the controls on the right, so it reads as the table's footer. */
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-top: 20px; }
+.pager-summary { margin: 0; color: var(--muted); font-size: 12.5px; }
+.pager-summary strong { color: var(--ink-2); font-weight: 600; }
+.pager-controls { display: flex; align-items: center; gap: 6px; }
+.pager-pages { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pager-btn { min-width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 550; line-height: 1; text-decoration: none; transition: background-color .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease); }
+.pager-btn i { font-size: 10px; }
+a.pager-btn:hover { border-color: var(--line-strong); background: var(--hover-tint); color: var(--ink); }
+a.pager-btn:active { transform: translateY(1px); }
+a.pager-btn:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+.pager-btn.is-current { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); font-weight: 650; }
+.pager-btn.is-disabled { color: var(--faint); opacity: .55; cursor: not-allowed; }
+.pager-gap { min-width: 20px; color: var(--faint); font-size: 12.5px; text-align: center; }
+.pager-compact { display: none; color: var(--ink-2); font-size: 12.5px; font-weight: 550; white-space: nowrap; }
+/* Phones: summary on its own line, then Previous / Page x of n / Next across the width. */
+@media (max-width: 700px) {
+  .pager { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pager-summary { text-align: center; }
+  .pager-controls { justify-content: space-between; }
+  .pager-pages { display: none; }
+  .pager-compact { display: inline; }
+  .pager-btn { height: 40px; padding: 0 14px; }
+}
 .data-table .cell-note { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 .chg-list { display: flex; flex-direction: column; gap: 2px; }
 .chg b { margin-right: 6px; color: var(--muted); font-weight: 600; }
@@ -434,8 +499,8 @@ a.btn.btn-outline-secondary { place-content: center; }
 .dashboard-panel:nth-child(4) { animation-delay: .18s; }
 
 @media (max-width: 1199.98px) {
-  .app-sidebar { width: 224px; }
-  .app-main { width: calc(100% - 224px); margin-left: 224px; padding-right: 28px; padding-left: 28px; }
+  :root { --sidebar-width: 224px; }
+  .app-main { padding-right: 28px; padding-left: 28px; }
   .topbar { padding-right: 28px; }
 }
 @media (max-width: 991.98px) {
@@ -474,8 +539,17 @@ a.btn.btn-outline-secondary { place-content: center; }
 /* Dark: every tone is at least 4.9:1 against the dark card, and --c-bad2 (also used for text) is 7.7:1. */
 :root[data-theme="dark"] { --c-ok: #3fbf98; --c-info: #6aa6d6; --c-warn: #d9a14a; --c-warn2: #e0814d; --c-bad: #ec6f66; --c-bad2: #f3958b; --c-muted: #7d8f88; --c-neutral: #a3b2ab; }
 .tone-accent { --tone: var(--c-accent); } .tone-ok { --tone: var(--c-ok); } .tone-info { --tone: var(--c-info); } .tone-warn { --tone: var(--c-warn); }
-.tone-warn2 { --tone: var(--c-warn2); } .tone-bad { --tone: var(--c-bad); } .tone-bad2 { --tone: var(--c-bad2); } .tone-muted { --tone: var(--c-muted); } .tone-neutral { --tone: var(--c-neutral); }
+.tone-warn2 { --tone: var(--c-warn2); } .tone-bad { --tone: var(--c-bad); }
+/* Shades of the expense hue for expense categories. Mixing toward --ink darkens in light
+   mode and lightens in dark mode, so contrast holds in both. */
+.tone-warn2-deep { --tone: color-mix(in srgb, var(--c-warn2) 62%, var(--ink)); }
+.tone-warn2-soft { --tone: color-mix(in srgb, var(--c-warn2) 62%, var(--surface)); } .tone-bad2 { --tone: var(--c-bad2); } .tone-muted { --tone: var(--c-muted); } .tone-neutral { --tone: var(--c-neutral); }
 
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 30px 0 14px; }
+.section-heading .section-title { margin: 0; }
+.dashboard-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.period-pill { padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi-flag { margin-right: 6px; font-size: 11.5px; white-space: nowrap; }
 .section-title { margin: 30px 0 14px; color: var(--faint); font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
 
 .kpi-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
@@ -483,11 +557,6 @@ a.btn.btn-outline-secondary { place-content: center; }
 .kpi-label { display: block; color: var(--muted); font-size: 12px; font-weight: 550; }
 .kpi-main { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
 .kpi-value { color: var(--ink); font-size: 22px; font-weight: 650; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.kpi-card.tone-bad .kpi-value { color: var(--c-bad2); }
-.kpi-spark { flex: none; width: 76px; height: 26px; overflow: visible; }
-.kpi-spark .line { fill: none; stroke: var(--tone); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.kpi-spark .area { fill: var(--tone); opacity: .1; }
-.kpi-spark circle { fill: var(--tone); }
 .kpi-foot { display: block; color: var(--faint); font-size: 12px; }
 .delta { margin-right: 6px; padding: 1px 6px; border-radius: 999px; font-size: 12px; font-style: normal; font-weight: 650; }
 .delta.good { background: var(--ok-bg); color: var(--ok-fg); } .delta.bad { background: var(--bad-bg); color: var(--bad-fg); } .delta.flat { background: var(--neutral-bg); color: var(--muted); }
@@ -502,7 +571,7 @@ a.btn.btn-outline-secondary { place-content: center; }
 .range-toggle a { padding: 4px 11px; border-radius: 999px; color: var(--accent-strong); font-size: 12px; font-weight: 600; transition: background-color .3s var(--ease), color .3s var(--ease); }
 .range-toggle a.active { background: var(--accent-fill); color: var(--on-accent); }
 
-.col-chart { display: grid; grid-template-columns: 42px minmax(0, 1fr); height: 230px; }
+.col-chart { display: grid; grid-template-columns: 42px minmax(0, 1fr); height: 190px; }
 .cc-axis { position: relative; margin-bottom: 30px; }
 .cc-axis span { position: absolute; right: 8px; transform: translateY(50%); color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .cc-plot { position: relative; min-width: 0; }
@@ -519,9 +588,14 @@ a.btn.btn-outline-secondary { place-content: center; }
 .cc-label { height: 30px; padding-top: 9px; color: var(--muted); font-size: 12px; font-weight: 550; text-align: center; white-space: nowrap; }
 .cc-label small { margin-left: 3px; color: var(--faint); font-size: 12px; font-weight: 500; }
 .col-chart.is-dense .cc-cols { gap: 2px; } .col-chart.is-dense .cc-label { font-size: 12px; } .col-chart.is-dense .cc-label small { display: none; }
-.col-chart.is-stacked .cc-bars { flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 0; }
-.col-chart.is-stacked .cc-bar { flex: none; width: 70%; max-width: 38px; border-radius: 0; opacity: .9; animation-name: fade-in; }
-.col-chart.is-stacked .cc-bar:not(.is-empty):last-child { border-radius: 6px 6px 0 0; }
+/* Stacked bars look like the single ones: same width, corners, opacity and grow-in.
+   The whole stack grows as one; a 2px surface-coloured seam separates segments. */
+.col-chart.is-stacked .cc-bars { flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 0; transform-origin: bottom; animation: bar-grow .8s var(--ease) both; }
+.col-chart.is-stacked .cc-bar { flex: none; width: 100%; max-width: 34px; border-radius: 0; animation: none; }
+.col-chart.is-stacked .cc-bar:not(.is-base) { box-shadow: inset 0 -2px 0 var(--surface); }
+.col-chart.is-stacked .cc-bar.is-base { border-radius: 0 0 2px 2px; }
+.col-chart.is-stacked .cc-bar.is-cap { border-radius: 6px 6px 0 0; }
+.col-chart.is-stacked .cc-bar.is-base.is-cap { border-radius: 6px 6px 2px 2px; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; color: var(--muted); font-size: 12px; }
 .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); display: inline-block; flex: none; }
@@ -547,7 +621,15 @@ a.btn.btn-outline-secondary { place-content: center; }
 /* Dashboard KPIs: five across on desktop, 3 + 2 on tablets, never an empty slot.
    The footnote reserves two lines so values and footnotes line up across cards. */
 .kpi-strip-5 .kpi-value { font-size: clamp(18px, 1.6vw, 22px); }
-@media (min-width: 768px) { .kpi-strip-5 .kpi-foot { min-height: 3em; line-height: 1.5; } }
+/* Owner dashboard: same 3 + 2 split, but chosen by the room the strip has, so an open
+   sidebar on a laptop doesn't squeeze five cards until their footnotes wrap. */
+.kpi-wrap { container-type: inline-size; }
+@container (min-width: 640px) and (max-width: 1099.98px) {
+  .kpi-strip-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .kpi-strip-5 > .kpi-card { grid-column: span 2; }
+  .kpi-strip-5 > .kpi-card:nth-child(n+4) { grid-column: span 3; }
+}
+@media (min-width: 768px) { .kpi-strip-5 .kpi-foot { line-height: 1.5; } }
 @media (min-width: 768px) and (max-width: 1199.98px) {
   .kpi-strip-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .kpi-strip-5 > .kpi-card { grid-column: span 2; }
@@ -567,17 +649,26 @@ a.btn.btn-outline-secondary { place-content: center; }
 }
 @media (max-width: 700px) {
   .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .kpi-value { font-size: 18px; } .kpi-spark { display: none; }
+  .kpi-value { font-size: 18px; }
   .chart-body { padding: 14px 14px 16px; }
-  .col-chart { grid-template-columns: 36px minmax(0, 1fr); height: 200px; }
+  .col-chart { grid-template-columns: 36px minmax(0, 1fr); height: 170px; }
   .rank-row { grid-template-columns: minmax(60px, 34%) minmax(0, 1fr) auto; gap: 8px; }
-  .chart-grid .panel-heading { flex-wrap: wrap; }
+  .kpi-strip-5 > .kpi-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
-@media (prefers-reduced-motion: reduce) { .cc-bar, .rank-fill, .seg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cc-bar, .col-chart.is-stacked .cc-bars, .rank-fill, .seg { animation: none; } }
 .chart-grid[aria-busy="true"] .chart-body { opacity: .55; transition: opacity .2s var(--ease); }
 
 /* ---------- Dashboard: attention panels ---------- */
+/* Layout follows the room the panels actually have (sidebar open or collapsed), not the
+   window: the invoice table gets ~60% of the row, and the two stack before it would clip. */
+.attention-wrap { container-type: inline-size; }
+.attention-grid { align-items: stretch; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+@container (max-width: 919.98px) { .attention-grid { grid-template-columns: minmax(0, 1fr); } }
 .attention-grid .panel-full { grid-column: 1 / -1; }
+/* A short panel (e.g. "Stock levels look good") fills its row instead of leaving a hole. */
+.attention-grid > .dashboard-panel { display: flex; flex-direction: column; }
+.attention-grid > .dashboard-panel > .panel-empty { flex: 1; display: flex; align-items: center; }
+.attention-clear { padding: 4px 20px; }
 .panel-summary { padding: 16px 20px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
 .panel-summary .rank-list { gap: 9px; }
 .panel-summary .rank-track { height: 8px; }
@@ -592,7 +683,7 @@ a.btn.btn-outline-secondary { place-content: center; }
 .panel-more a { color: var(--accent-strong); font-weight: 600; }
 .chart-grid > .chart-full { grid-column: span 6; }
 @media (max-width: 1199.98px) { .chart-grid > .chart-full { grid-column: span 6; } }
-@media (max-width: 991.98px) { .attention-grid .panel-full { grid-column: auto; } }
+
 
 /* ---------- Chart hover: tooltip snaps to the column under the cursor ---------- */
 .cc-col:hover, .cc-col:focus-visible { background: rgb(var(--accent-rgb) / 8%); }
@@ -605,7 +696,7 @@ a.btn.btn-outline-secondary { place-content: center; }
 .tip-row b { margin-left: auto; padding-left: 16px; color: #f4f8f6; font-weight: 650; font-variant-numeric: tabular-nums; }
 .tip-total { margin-top: 4px; padding-top: 6px; border-top: 1px solid rgb(255 255 255 / 16%); }
 .cc-col:hover, .cc-col:focus-visible { z-index: 4; }
-.kpi-main { min-width: 0; } .kpi-spark { min-width: 0; flex-shrink: 1; }
+.kpi-main { min-width: 0; flex-wrap: wrap; }
 
 /* ---------- Row actions, details icon, expandable invoice rows ---------- */
 .row-actions { white-space: nowrap; }
@@ -790,3 +881,51 @@ button, .btn, a, summary, label, .side-link, .row-expand, .icon-btn, input, sele
 .confirm-dialog .modal-footer { gap: 8px; padding: 14px 22px 18px; border-top: 0; }
 .confirm-dialog .modal-footer > * { margin: 0; }
 .confirm-dialog .btn { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 550; }
+
+/* ---------- Home (the owner's landing page) ----------
+   Quick-action tiles echo the sidebar's .nav-glyph tile, larger. The Journal tile
+   carries the accent; tiles for pages that don't exist yet are disabled with a "Soon" pill. */
+.home-first-title { margin-top: 0; }
+.home-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.home-action { position: relative; min-width: 0; min-height: 96px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--bezel), var(--shadow-soft); color: var(--ink); animation: rise-in .7s var(--ease) both; transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s var(--ease); }
+a.home-action:hover { transform: translateY(-2px); border-color: rgb(var(--accent-rgb) / 30%); box-shadow: var(--bezel), var(--shadow-lift); color: var(--ink); }
+a.home-action:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+.home-action-glyph { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--accent-strong); font-size: 14px; transition: background-color .35s var(--ease), color .35s var(--ease), box-shadow .35s var(--ease); }
+a.home-action:hover .home-action-glyph { background: var(--accent-fill); box-shadow: 0 4px 10px -4px var(--fill-shadow); color: var(--on-accent); }
+.home-action-label { font-size: 13px; font-weight: 600; line-height: 1.3; }
+.home-action-accent { border-color: rgb(var(--accent-rgb) / 28%); background: var(--accent-soft); }
+.home-action-accent .home-action-glyph { background: var(--accent-fill); box-shadow: 0 4px 10px -4px var(--fill-shadow); color: var(--on-accent); }
+.home-action.is-disabled { cursor: not-allowed; }
+.home-action.is-disabled .home-action-label { color: var(--muted); }
+.home-action-accent.is-disabled .home-action-label { color: var(--accent-strong); }
+.home-action:not(.home-action-accent).is-disabled .home-action-glyph { color: var(--muted); }
+.home-soon { position: absolute; top: 12px; right: 12px; min-height: 20px; padding: 2px 8px; font-size: 10.5px; }
+
+/* Needs attention + recent activity: side by side when there is room. */
+.home-wrap { container-type: inline-size; }
+/* Same height with or without a "See all" pill, so the two panels line up. */
+.home-grid .section-heading { min-height: 30px; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@container (max-width: 859.98px) { .home-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+.home-list { margin: 0; padding: 0; list-style: none; }
+.home-list > li { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 18px; border-bottom: 1px solid var(--line); transition: background-color .3s var(--ease); }
+.home-list > li:last-child { border-bottom: 0; }
+.home-list > li:hover { background: var(--row-hover); }
+.home-attn-glyph { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--neutral-bg); box-shadow: inset 0 0 0 1px var(--neutral-ring); color: var(--neutral-fg); font-size: 12.5px; }
+.home-attn-glyph.tone-bad { background: var(--bad-bg); box-shadow: inset 0 0 0 1px var(--bad-ring); color: var(--bad-fg); }
+.home-attn-glyph.tone-warn { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-ring); color: var(--warn-fg); }
+.home-attn-glyph.tone-info { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--info-ring); color: var(--info-fg); }
+.home-attn-text, .home-activity-text { min-width: 0; flex: 1; }
+.home-attn-text strong, .home-activity-text strong { display: block; color: var(--ink); font-size: 13px; font-weight: 600; }
+.home-attn-text small, .home-activity-text small, .home-activity-meta small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.home-activity-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-activity-meta { flex: none; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.home-activity-meta small { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.home-foot { display: flex; justify-content: flex-end; margin-top: 18px; }
+
+@media (max-width: 1199.98px) and (min-width: 992px) { .home-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .home-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .home-action { min-height: 88px; padding: 12px 13px; }
+  .home-list > li { padding: 10px 14px; }
+}

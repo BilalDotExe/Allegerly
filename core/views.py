@@ -18,6 +18,7 @@ from .permissions import (
 )
 from invoices.models import Invoice
 from .dashboard_data import build_dashboard, build_employee_dashboard, parse_range
+from .home_data import build_attention, recent_activity
 from .utils import generate_temp_password, get_expiring_batches
 
 
@@ -153,8 +154,39 @@ def employee_delete(request, pk):
 def dashboard(request):
     if is_employee(request.user):
         return render(request, "core/dashboard_employee.html", build_employee_dashboard())
+    if request.user.is_superuser:
+        return _owner_home(request)
+    return render(request, "core/dashboard.html", _dashboard_context(request, show_attention=True))
+
+
+@superuser_required
+def analytics(request):
+    """The owner's charts and KPIs. "Needs attention" lives on their Home page instead."""
+    return render(request, "core/dashboard.html", _dashboard_context(request, show_attention=False))
+
+
+def _owner_home(request):
+    today = timezone.localdate()
+    # TODO money snapshot from the ledger app (Cash, Bank, Owed to you, You owe, Stock value).
+    return render(request, "core/home.html", {
+        "today": today,
+        "attention_rows": build_attention(today),
+        "recent_activity": recent_activity(),
+    })
+
+
+def _dashboard_context(request, show_attention):
     today = timezone.localdate()
     context = build_dashboard(parse_range(request.GET.get("range")), today)
+    invoice_rows = context.pop("invoice_rows")
+
+    month = today.strftime("%b")
+    context["period_label"] = (f"{month} 1, {today.year}" if today.day == 1
+                               else f"{month} 1–{today.day}, {today.year}")
+    context["show_attention"] = show_attention
+    context["page_title"] = "Dashboard" if show_attention else "Analytics"
+    if not show_attention:
+        return context
 
     # Stock and balances come from bulk queries; item.current_stock() and
     # invoice.balance_due each cost queries per row, which adds up on the Pi.
@@ -162,7 +194,7 @@ def dashboard(request):
     low_stock_items = [item for item in items if item.stock <= item.reorder_level]
 
     open_rows = sorted(
-        (r for r in context.pop("invoice_rows") if r["balance"] > 0),
+        (r for r in invoice_rows if r["balance"] > 0),
         key=lambda r: (r["due_date"] is None, r["due_date"] or today),
     )
     shown = Invoice.objects.select_related("customer").in_bulk([r["id"] for r in open_rows[:6]])
@@ -178,11 +210,11 @@ def dashboard(request):
         batch.days_left = (batch.expiry_date - today).days
         batch.days_ago = -batch.days_left
 
-    return render(request, "core/dashboard.html", {
-        **context,
+    context.update({
         "low_stock_items": low_stock_items[:6],
         "low_stock_total": len(low_stock_items),
         "outstanding_invoices": outstanding_invoices,
         "outstanding_total": len(open_rows),
         "expiring_batches": expiring_batches,
     })
+    return context

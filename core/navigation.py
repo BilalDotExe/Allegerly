@@ -70,7 +70,7 @@ def _visible(item, user, employee):
 
 
 def build_navigation(request, employee):
-    """`nav_groups`, `nav_dashboard_active` and `breadcrumbs` for the templates.
+    """`nav_groups`, `nav_owner`, the `nav_*_active` flags and `breadcrumbs` for the templates.
 
     `employee` is passed in (not looked up) so a page asks the database once.
     """
@@ -101,9 +101,15 @@ def build_navigation(request, employee):
         if url_name in ACCOUNT_PAGES:
             breadcrumbs = [{"label": "Account", "href": None}] + [
                 {"label": label, "href": reverse(name) if name else None} for label, name in ACCOUNT_PAGES[url_name]]
+        elif url_name == "analytics" and not namespace:
+            breadcrumbs = [{"label": "Analytics", "href": None}]
         else:
-            breadcrumbs = [{"label": "Dashboard", "href": None}]
+            # The owner's "/" is their Home page; everyone else's is the Dashboard.
+            breadcrumbs = [{"label": "Home" if user.is_superuser else "Dashboard", "href": None}]
     breadcrumbs[-1]["href"] = None  # the current page is never a link
 
-    return {"nav_groups": groups, "nav_dashboard_active": url_name == "dashboard" and not namespace,
+    return {"nav_groups": groups,
+            "nav_owner": user.is_superuser,  # shows "Home" and "Analytics" instead of "Dashboard"
+            "nav_dashboard_active": url_name == "dashboard" and not namespace,
+            "nav_analytics_active": url_name == "analytics" and not namespace,
             "breadcrumbs": breadcrumbs}

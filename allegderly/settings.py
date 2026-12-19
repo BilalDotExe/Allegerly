@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'production',
     'reports',
     'audit',
+    'ledger',
     'businesses',
 ]
 

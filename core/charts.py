@@ -86,9 +86,14 @@ def column_chart(months, series, stacked=False, today=None):
                 "empty": v == 0,
             })
         is_current = today is not None and k == month_key(today)
+        # Stacked charts round only the outer ends of the stack, whichever series they are.
+        filled = [b for b in bars if not b["empty"]]
+        if stacked and filled:
+            filled[0]["base"] = True
+            filled[-1]["cap"] = True
         cols.append({
             "label": mo.strftime("%b"),
-            "sub": mo.strftime("%y") if mo.month == 1 or mo == months[0] else "",
+            "sub": mo.strftime("'%y") if mo.month == 1 or mo == months[0] else "",
             "full": mo.strftime("%B %Y"),
             "bars": bars,
             "total": fmt_money(sum(s["values"].get(k, Decimal("0")) for s in series)),

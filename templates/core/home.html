@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Home | Alledgerly{% endblock %}
+{% block content %}
+<div class="page-heading dashboard-heading">
+  <h1>Home</h1>
+  <span class="period-pill"><span class="visually-hidden">Today: </span>{{ today|date:"D, M j, Y" }}</span>
+</div>
+
+{# ---------- Quick actions ---------- #}
+<section aria-labelledby="home-actions-title">
+  <h2 class="section-title home-first-title" id="home-actions-title">Quick actions</h2>
+  <div class="home-actions">
+    <a class="home-action" href="{% url 'invoices:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-file-invoice-dollar"></i></span><span class="home-action-label">New invoice</span></a>
+    {# No page takes a payment for any customer; payments start from an invoice. #}
+    <a class="home-action" href="{% url 'invoices:list' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-hand-holding-dollar"></i></span><span class="home-action-label">Record payment</span></a>
+    <a class="home-action" href="{% url 'purchasing:list' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-truck-ramp-box"></i></span><span class="home-action-label">Receive goods</span></a>
+    <a class="home-action" href="{% url 'purchasing:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span><span class="home-action-label">New purchase order</span></a>
+    <a class="home-action" href="{% url 'expenses:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span><span class="home-action-label">New expense</span></a>
+    <a class="home-action" href="{% url 'production:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-flask"></i></span><span class="home-action-label">Production batch</span></a>
+    <a class="home-action" href="{% url 'returns:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-rotate-left"></i></span><span class="home-action-label">Log return</span></a>
+    <a class="home-action" href="{% url 'damages:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="home-action-label">Log damage</span></a>
+    {# TODO: the ledger app isn't built yet. When it is, turn these two into <a> links: #}
+    {#   Journal           -> url name 'ledger:journal'      #}
+    {#   New journal entry -> url name 'ledger:entry_create' #}
+    <span class="home-action home-action-accent is-disabled" aria-disabled="true"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-book"></i></span><span class="home-action-label">Journal</span><span class="status-pill home-soon">Soon</span></span>
+    <span class="home-action is-disabled" aria-disabled="true"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-pen-to-square"></i></span><span class="home-action-label">New journal entry</span><span class="status-pill home-soon">Soon</span></span>
+  </div>
+</section>
+
+{# TODO money snapshot from ledger (Cash, Bank, Owed to you, You owe, Stock value) #}
+
+<div class="home-wrap">
+<div class="home-grid">
+  {# ---------- Needs attention ---------- #}
+  <section aria-labelledby="home-attention-title">
+    <div class="section-heading"><h2 class="section-title" id="home-attention-title">Needs attention</h2></div>
+    <div class="dashboard-panel">
+      {% if attention_rows %}
+      <ul class="home-list">
+        {% for row in attention_rows %}
+        <li class="home-attn-row">
+          <span class="home-attn-glyph tone-{{ row.tone }}" aria-hidden="true"><i class="fa-solid {{ row.icon }}"></i></span>
+          <span class="home-attn-text"><strong>{{ row.label }}</strong>{% if row.detail %}<small>{{ row.detail }}</small>{% endif %}</span>
+          <a class="panel-link" href="{{ row.href }}" aria-label="{{ row.action }}: {{ row.label }}">{{ row.action }} <span aria-hidden="true">→</span></a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="panel-empty"><div class="empty-state"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span><span><strong>All caught up</strong><small>Nothing is overdue, low or waiting on you.</small></span></div></div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ---------- Recent activity ---------- #}
+  <section aria-labelledby="home-activity-title">
+    <div class="section-heading">
+      <h2 class="section-title" id="home-activity-title">Recent activity</h2>
+      <a class="panel-link" href="{% url 'audit:list' %}">See all <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="dashboard-panel">
+      {% if recent_activity %}
+      <ul class="home-list">
+        {% for entry in recent_activity %}
+        <li class="home-activity-row">
+          <span class="home-activity-text"><strong>{{ entry.label }}</strong>{% if entry.object_repr %}<small>{{ entry.object_repr }}</small>{% endif %}</span>
+          <span class="home-activity-meta"><time datetime="{{ entry.timestamp|date:'c' }}">{{ entry.timestamp|date:"M j, g:i A" }}</time><small>{{ entry.user|default:"System" }}</small></span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="panel-empty"><div class="empty-state"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span><span><strong>No activity yet</strong><small>Changes people make will show up here.</small></span></div></div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+</div>
+
+<div class="home-foot"><a class="panel-link" href="{% url 'analytics' %}">See analytics <span aria-hidden="true">→</span></a></div>
+{% endblock %}

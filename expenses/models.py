@@ -28,10 +28,18 @@ def default_name(report_date):
 class ExpenseReport(models.Model):
     """One batch of money spent, written up as a numbered report with typed lines."""
 
+    # Where the money came from; decides which account the journal credits.
+    PAID_FROM_CHOICES = [
+        ('cash', 'Cash'),
+        ('bank', 'Bank'),
+        ('owed', 'Not paid yet (owed)'),
+    ]
+
     report_number = models.CharField(max_length=50, unique=True, blank=True)
     name = models.CharField('Title', max_length=200)
     report_date = models.DateField('Date')
     notes = models.TextField(blank=True)
+    paid_from = models.CharField('Paid from', max_length=10, choices=PAID_FROM_CHOICES, default='cash')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

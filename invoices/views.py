@@ -8,8 +8,7 @@ from django.core.exceptions import ValidationError
 from customers.models import Customer
 from .models import Invoice, CreditNote
 from .forms import InvoiceForm, InvoiceLineFormSet, PaymentForm, VoidInvoiceForm, MarkRefundedForm
-from .services import issue_invoice, void_invoice, record_payment, apply_credit
-from audit.services import log as audit_log
+from .services import issue_invoice, void_invoice, record_payment, apply_credit, refund_credit
 from reports.forms import DateRangeForm
 from reports.utils import export_csv
 
@@ -239,15 +238,18 @@ def credit_apply(request, pk):
 def credit_mark_refunded(request, pk):
     credit = get_object_or_404(CreditNote, pk=pk)
     form = MarkRefundedForm(request.POST or None)
-    if not credit.is_applied or credit.is_refunded:
-        messages.error(request, "Only fully applied, unrefunded credit notes can be marked refunded.")
+    if credit.is_refunded or credit.remaining_amount <= 0:
+        messages.error(request, "Only credit notes with an unused balance can be refunded.")
         return redirect("invoices:credit_detail", pk=pk)
     if request.method == "POST" and form.is_valid():
-        credit.is_refunded = True
-        credit.refund_method = form.cleaned_data["refund_method"]
-        credit.refund_date = form.cleaned_data["refund_date"]
-        credit.save()
-        audit_log(request.user, "credit_refunded", credit, changes={"method": credit.refund_method}, request=request)
-        messages.success(request, "Credit note marked as refunded.")
+        try:
+            refund_credit(
+                credit, form.cleaned_data["refund_method"], form.cleaned_data["refund_date"],
+                request.user, request=request,
+            )
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
+        else:
+            messages.success(request, "Credit note marked as refunded.")
         return redirect("invoices:credit_detail", pk=pk)
     return render(request, "invoices/credit_refund.html", {"form": form, "credit": credit})

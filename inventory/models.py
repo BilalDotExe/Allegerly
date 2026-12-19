@@ -83,6 +83,9 @@ class StockMovement(models.Model):
     )
     object_id = models.PositiveIntegerField(null=True, blank=True)
     source = GenericForeignKey('content_type', 'object_id')
+    # The item's cost price when the stock moved (its standard cost). The journal
+    # values the movement at quantity x unit_cost. Empty on rows from before this existed.
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
 
     objects = StockMovementQuerySet.as_manager()
 

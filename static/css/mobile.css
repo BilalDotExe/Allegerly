@@ -149,9 +149,7 @@
   .expense-lines-foot { flex-wrap: wrap; }
   #add-line { width: 100%; }
 
-  /* pagination & touch targets */
-  .pagination { flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
-  .pagination .page-link { min-width: 38px; min-height: 38px; display: grid; place-items: center; padding: 0 8px; font-size: 13px; border-radius: 10px !important; }
+  /* touch targets (pagination lives with .pager in app.css) */
   .icon-btn { width: 36px; height: 36px; }
   .icon-btn svg { width: 18px; height: 18px; }
   .side-link { min-height: 40px; font-size: 14px; }

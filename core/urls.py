@@ -3,9 +3,9 @@ from django.urls import path
 from core import views
 
 
-
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
+    path('analytics/', views.analytics, name='analytics'),
     path('settings/', views.account_settings, name='account_settings'),
     path('employees/', views.employee_list, name='employee_list'),
     path('employees/new/', views.employee_create, name='employee_create'),

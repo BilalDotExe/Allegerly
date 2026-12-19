@@ -188,7 +188,7 @@ class ExpenseDashboardTests(ExpenseBase):
         self.make_report(when=today, lines=[("Power", "Utilities", "40"), ("Rent", "Rent", "100"), ("Bulbs", "utilities", "5")])
         self.make_report(when=today + timedelta(days=40), lines=[("Not spent yet", "Rent", "999")])
         data = build_dashboard(6, today)
-        kpi = {k["label"]: k for k in data["kpis"]}["Expenses this month"]
+        kpi = {k["label"]: k for k in data["kpis"]}["Expenses"]
         self.assertEqual(kpi["value"], "$145.00")
         self.assertFalse(kpi["good_up"])   # spending more is not "good"
         this_month = data["cash_chart"]["cols"][-1]
@@ -196,14 +196,14 @@ class ExpenseDashboardTests(ExpenseBase):
         chart = data["expense_chart"]
         self.assertEqual([s["label"] for s in chart["legend"]], ["Rent", "Utilities"])   # biggest first, spellings merged
         self.assertEqual(chart["cols"][-1]["total"], "$145.00")
-        page = self.client.get(reverse("dashboard"))
-        self.assertContains(page, "Expenses this month")
+        page = self.client.get(reverse("analytics"))   # the owner's charts page (superuser lands on Home)
+        self.assertContains(page, '<span class="kpi-label">Expenses</span>')
         self.assertContains(page, f'href="{reverse("expenses:list")}"')
 
-    def test_beyond_four_categories_the_rest_are_other(self):
+    def test_beyond_three_categories_the_rest_are_other(self):
         from core.dashboard_data import build_dashboard
 
         today = timezone.localdate()
         self.make_report(when=today, lines=[(c, c, str(10 - i)) for i, c in enumerate("ABCDEF")])
         legend = [s["label"] for s in build_dashboard(6, today)["expense_chart"]["legend"]]
-        self.assertEqual(legend, ["A", "B", "C", "D", "Other"])
+        self.assertEqual(legend, ["A", "B", "C", "Other"])   # three shades of the expense hue, then grey

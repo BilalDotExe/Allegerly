@@ -60,7 +60,11 @@ class ItemActiveTests(TestCase):
         self.assertNotIn(self.inactive, choices)
 
     def test_inactive_item_left_off_dashboard_low_stock(self):
-        user = User.objects.create_superuser("owner", password="pw12345!x")
+        # An Admin-group user: the superuser owner lands on Home, not this dashboard.
+        from django.contrib.auth.models import Group
+        from core.permissions import GROUP_ADMIN
+        user = User.objects.create_user("manager", password="pw12345!x")
+        user.groups.add(Group.objects.get(name=GROUP_ADMIN))
         client = Client()
         client.force_login(user)
         response = client.get(reverse("dashboard"))

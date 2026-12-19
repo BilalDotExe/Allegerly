@@ -9,8 +9,9 @@
 
   <div class="card mb-3"><div class="card-body">
     <div class="row g-3">
-      <div class="col-md-7">{% include "partials/_form_field.html" with field=form.name %}</div>
-      <div class="col-md-5">{% include "partials/_form_field.html" with field=form.report_date %}</div>
+      <div class="col-md-6">{% include "partials/_form_field.html" with field=form.name %}</div>
+      <div class="col-md-3">{% include "partials/_form_field.html" with field=form.report_date %}</div>
+      <div class="col-md-3">{% include "partials/_form_field.html" with field=form.paid_from %}</div>
       <div class="col-12">{% include "partials/_form_field.html" with field=form.notes %}</div>
     </div>
   </div></div>

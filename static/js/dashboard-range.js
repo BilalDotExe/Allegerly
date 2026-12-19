@@ -23,7 +23,9 @@
       if (body && sb) body.innerHTML = sb.innerHTML;
     });
     toggle.querySelectorAll("a").forEach(function (a) {
-      a.classList.toggle("active", a.getAttribute("href") === "?range=" + range);
+      var on = a.getAttribute("href") === "?range=" + range;
+      a.classList.toggle("active", on);
+      if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     });
     /* The charts redraw silently, so say what changed for screen readers. */
     var status = document.getElementById("chart-range-status");

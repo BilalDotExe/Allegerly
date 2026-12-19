@@ -9,7 +9,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from core.charts import (
-    column_chart, delta, fmt_money, month_key, month_starts, rank_bars, segments, sparkline,
+    column_chart, delta, fmt_money, month_key, month_starts, rank_bars, segments,
 )
 from core.money import money
 from damages.models import DamageReport
@@ -88,9 +88,9 @@ def _same_point_last_month(today):
     return first, first.replace(day=min(today.day, last_day))
 
 
-# Top categories in order; neighbours in a stack must differ by eye (blue, amber, grey, red).
-# The rest share "Other" in light grey.
-EXPENSE_TONES = ("info", "warn", "neutral", "bad2")
+# Expenses are one entity, so every category is a shade of the expense hue (the same
+# orange as in Cash flow): full, deeper, lighter. The rest share "Other" in grey.
+EXPENSE_TONES = ("warn2", "warn2-deep", "warn2-soft")
 
 
 def _expense_series(rows):
@@ -109,7 +109,7 @@ def _expense_series(rows):
     for d, category, amount in rows:
         key = (category or "").strip().lower()
         (buckets[key] if key in buckets else other).append((d, amount))
-    tones = EXPENSE_TONES + ("warn2",)   # a fifth category, when it is the only one left over
+    tones = EXPENSE_TONES + ("muted",)   # a fourth category, when it is the only one left over
     series = [{"key": f"c{i}", "label": labels[key], "tone": tones[i], "values": _by_month(buckets[key])}
               for i, key in enumerate(top)]
     if other:
@@ -180,14 +180,19 @@ def build_dashboard(range_months=6, today=None):
     sales = _by_month(sale_pairs)
 
     # ---- Cash flow ----
+    # Payments on voided invoices are left out, as in customer balances and the invoice list.
     payment_pairs = list(
-        Payment.objects.filter(is_voided=False, payment_date__gte=start)
+        Payment.objects.filter(is_voided=False, invoice__status__in=LIVE, payment_date__gte=start)
         .values_list("payment_date", "amount")
     )
     money_in = _by_month(payment_pairs)
+    # A refund pays out what was left on the note: its amount minus any credit already
+    # applied to invoices (a partly used note refunds only the rest).
     money_out = _by_month(
+        (d, amount - applied) for d, amount, applied in
         CreditNote.objects.filter(is_refunded=True, refund_date__gte=start)
-        .values_list("refund_date", "amount")
+        .annotate(applied=Coalesce(Sum("applications__amount"), ZERO))
+        .values_list("refund_date", "amount", "applied")
     )
 
     # ---- Expenses (by expense date; future-dated ones aren't spent yet) ----
@@ -207,13 +212,14 @@ def build_dashboard(range_months=6, today=None):
         (d, qty * cost) for d, qty, cost in ExpiryWriteOff.objects.filter(date_noticed__gte=start)
         .values_list("date_noticed", "quantity", "item__cost_price")
     ]
-    damage, expiry = _by_month(damage_pairs), _by_month(expiry_pairs)
-    returns = _by_month(
-        (timezone.localtime(created).date(), amount)
-        for created, amount in CreditNote.objects.filter(
-            return_record__isnull=False, created_at__date__gte=start
-        ).values_list("created_at", "amount")
-    )
+    # Returns are valued at cost too, so the three stacked losses share one unit. Only
+    # returns that can't go back on the shelf are a loss; restocked ones cost nothing.
+    return_pairs = [
+        (d, qty * cost) for d, qty, cost in ReturnRecord.objects.filter(
+            is_restockable=False, date_returned__gte=start)
+        .values_list("date_returned", "quantity", "invoice_line__item__cost_price")
+    ]
+    damage, expiry, returns = _by_month(damage_pairs), _by_month(expiry_pairs), _by_month(return_pairs)
 
     # ---- Receivables ageing ----
     ageing_items, receivables, overdue = _ageing(rows, today)
@@ -236,45 +242,29 @@ def build_dashboard(range_months=6, today=None):
     ).values_list("stock", "reorder_level"):
         stock_counts["out" if stock <= 0 else "low" if stock <= reorder else "ok"] += 1
 
-    # ---- KPIs ----
-    rev_series = [sales.get(month_key(m), ZERO) for m in months]
-    loss_series = [damage.get(month_key(m), ZERO) + expiry.get(month_key(m), ZERO) for m in months]
+    # ---- KPIs (month to date, against the same point last month) ----
     rev_now = sales.get(this_k, ZERO)
     rev_prev = _sum_between(sale_pairs, prev_first, prev_last)
-    loss_now = damage.get(this_k, ZERO) + expiry.get(this_k, ZERO)
-    loss_prev = _sum_between(damage_pairs + expiry_pairs, prev_first, prev_last)
+    loss_now = damage.get(this_k, ZERO) + expiry.get(this_k, ZERO) + returns.get(this_k, ZERO)
+    loss_prev = _sum_between(damage_pairs + expiry_pairs + return_pairs, prev_first, prev_last)
     cash_now = money_in.get(this_k, ZERO)
     cash_prev = _sum_between(payment_pairs, prev_first, prev_last)
-    cash_series = [money_in.get(month_key(m), ZERO) for m in months]
     exp_now = expenses.get(this_k, ZERO)
     exp_prev = _sum_between(expense_pairs, prev_first, prev_last)
-    exp_series = [expenses.get(month_key(m), ZERO) for m in months]
-    overdue_count = sum(
-        1 for r in rows
-        if r["balance"] > 0 and r["due_date"] and r["due_date"] < today
-    )
     open_count = sum(1 for r in rows if r["balance"] > 0)
 
     kpis = [
-        {"label": "Revenue this month", "value": fmt_money(rev_now), "delta": delta(rev_now, rev_prev),
-         "good_up": True, "spark": sparkline(rev_series), "tone": "accent",
-         "foot": f"vs {fmt_money(rev_prev)} by this day last month"},
-        {"label": "Cash received", "value": fmt_money(cash_now),
-         "delta": delta(cash_now, cash_prev), "good_up": True,
-         "spark": sparkline(cash_series), "tone": "accent",
-         "foot": f"vs {fmt_money(cash_prev)} by this day last month"},
-        {"label": "Expenses this month", "value": fmt_money(exp_now),
-         "delta": delta(exp_now, exp_prev), "good_up": False,
-         "spark": sparkline(exp_series), "tone": "warn2",
-         "foot": f"vs {fmt_money(exp_prev)} by this day last month"},
-        {"label": "Outstanding", "value": fmt_money(receivables), "delta": None, "spark": None,
-         "tone": "neutral", "foot": f"{open_count} open invoice{'s' if open_count != 1 else ''}"},
-        {"label": "Overdue", "value": fmt_money(overdue), "delta": None, "spark": None,
-         "tone": "bad" if overdue > 0 else "neutral",
-         "foot": f"{overdue_count} invoice{'s' if overdue_count != 1 else ''} past due"},
-        {"label": "Stock loss this month", "value": fmt_money(loss_now),
-         "delta": delta(loss_now, loss_prev), "good_up": False,
-         "spark": sparkline(loss_series), "tone": "warn", "foot": "damaged + expired, at cost"},
+        {"label": "Revenue", "value": fmt_money(rev_now), "delta": delta(rev_now, rev_prev),
+         "good_up": True, "foot": f"was {fmt_money(rev_prev)}"},
+        {"label": "Cash received", "value": fmt_money(cash_now), "delta": delta(cash_now, cash_prev),
+         "good_up": True, "foot": f"was {fmt_money(cash_prev)}"},
+        {"label": "Expenses", "value": fmt_money(exp_now), "delta": delta(exp_now, exp_prev),
+         "good_up": False, "foot": f"was {fmt_money(exp_prev)}"},
+        {"label": "Outstanding", "value": fmt_money(receivables), "delta": None,
+         "flag": f"{fmt_money(overdue)} overdue" if overdue > 0 else None,
+         "foot": f"{open_count} open"},
+        {"label": "Stock loss", "value": fmt_money(loss_now), "delta": delta(loss_now, loss_prev),
+         "good_up": False, "foot": f"was {fmt_money(loss_prev)}"},
     ]
 
     return {
@@ -288,17 +278,20 @@ def build_dashboard(range_months=6, today=None):
         "cash_chart": column_chart(
             months,
             [{"key": "in", "label": "Money in", "tone": "accent", "values": money_in},
-             {"key": "out", "label": "Refunds out", "tone": "muted", "values": money_out},
+             {"key": "out", "label": "Refunds out", "tone": "warn", "values": money_out},
              {"key": "exp", "label": "Expenses", "tone": "warn2", "values": expenses}],
             today=today),
         "expense_chart": column_chart(months, _expense_series(expense_rows), stacked=True, today=today),
         "loss_chart": column_chart(
             months,
-            [{"key": "dmg", "label": "Damaged", "tone": "warn", "values": damage},
-             {"key": "exp", "label": "Expired", "tone": "bad", "values": expiry},
-             {"key": "ret", "label": "Returned", "tone": "muted", "values": returns}],
-            stacked=True, today=today),
-        "ageing_bars": rank_bars(ageing_items),
+            # Side-by-side bars like Cash flow, one plain palette tone per kind of loss.
+            [{"key": "dmg", "label": "Damaged", "tone": "bad", "values": damage},
+             {"key": "exp", "label": "Expired", "tone": "warn", "values": expiry},
+             {"key": "ret", "label": "Returned", "tone": "info", "values": returns}],
+            today=today),
+        # Ageing only adds something when the balance is split across buckets;
+        # with one bucket the table's "days overdue" already says it.
+        "ageing_bars": rank_bars(ageing_items) if sum(1 for i in ageing_items if i["value"] > 0) > 1 else [],
         "receivables_total": fmt_money(receivables),
         "top_customers": rank_bars([
             {"label": name, "value": value} for (_, name), value in top_customers

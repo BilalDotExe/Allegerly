@@ -2,10 +2,11 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.db import models
 from django.db.models import DecimalField, ExpressionWrapper, F, Sum, Value
 from django.db.models.functions import Coalesce
 
+from businesses.db import atomic
 from core.money import money, zero_money
 from customers.models import Customer
 from inventory.models import Item
@@ -37,7 +38,7 @@ _ALLOWED_STATUS_TRANSITIONS = {
 
 def _next_sequential_code(model, field, prefix):
     """
-    INV-000001 / CN-000001. Must run inside transaction.atomic so
+    INV-000001 / CN-000001. Must run inside businesses.db.atomic so
     select_for_update serialises two staff creating invoices at once.
     """
     last = (
@@ -88,7 +89,7 @@ class Invoice(models.Model):
     def save(self, *args, **kwargs):
         creating = self.pk is None
         if creating and not self.invoice_number:
-            with transaction.atomic():
+            with atomic():
                 self.invoice_number = _next_sequential_code(Invoice, 'invoice_number', 'INV-')
                 self.full_clean()
                 super().save(*args, **kwargs)
@@ -266,7 +267,7 @@ class CreditNote(models.Model):
             self.remaining_amount = money(self.remaining_amount)
         self.is_applied = self.remaining_amount == zero_money()
         if creating and not self.credit_number:
-            with transaction.atomic():
+            with atomic():
                 self.credit_number = _next_sequential_code(CreditNote, 'credit_number', 'CN-')
                 super().save(*args, **kwargs)
             return

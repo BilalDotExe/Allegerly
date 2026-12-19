@@ -11,11 +11,12 @@ CATEGORY_LIST_ID = "expense-category-options"
 class ExpenseReportForm(BootstrapModelForm):
     class Meta:
         model = ExpenseReport
-        fields = ["name", "report_date", "notes"]
+        fields = ["name", "report_date", "notes", "paid_from"]
         labels = {"name": "Name", "report_date": "Expense date"}
         help_texts = {
             "name": 'Optional. Left blank, it is saved as "Expense" and the date.',
             "report_date": "Counts toward that month's reports and dashboard.",
+            "paid_from": "Cash, bank, or not paid yet. Decides where the journal takes the money from.",
         }
         widgets = {
             "report_date": forms.DateInput(attrs={"type": "date"}),
@@ -28,8 +29,13 @@ class ExpenseReportForm(BootstrapModelForm):
         # Only the date is required (it starts on today); a blank name is filled in
         # from the date when the expense is saved (see ExpenseReport.save).
         self.fields["name"].required = False
+        # Optional: left out, a new expense is paid from cash and an edit keeps what it had.
+        self.fields["paid_from"].required = False
         if not self.instance.pk:
             self.fields["report_date"].initial = timezone.localdate()
+
+    def clean_paid_from(self):
+        return self.cleaned_data.get("paid_from") or self.instance.paid_from or "cash"
 
 
 class ExpenseLineForm(OptionalWithDefaultMixin, TableRowFormMixin, BootstrapModelForm):

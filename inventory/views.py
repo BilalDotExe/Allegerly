@@ -3,7 +3,8 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib import messages
 from .models import Item, StockMovement, ExpiryWriteOff
 from .forms import ItemForm, ExpiryWriteOffForm, StockAdjustmentForm
-from inventory.services import adjust_stock
+from django.core.exceptions import ValidationError
+from inventory.services import adjust_stock, log_expiry, update_item
 from core.pagination import paginate
 from core.permissions import FULL_ACCESS_GROUPS, group_required
 from reports.utils import export_csv
@@ -59,7 +60,7 @@ def item_edit(request, pk):
     item = get_object_or_404(Item, pk=pk)
     form = ItemForm(request.POST or None, instance=item)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        update_item(form, request.user, request=request)
         messages.success(request, "Item updated.")
         return redirect("inventory:detail", pk=pk)
     return render(request, "inventory/form.html", {"form": form, "title": "Edit Item"})
@@ -122,13 +123,27 @@ def expiry_list(request):
 
 @group_required(*FULL_ACCESS_GROUPS)
 def expiry_create(request):
-    form = ExpiryWriteOffForm(request.POST or None)
+    # The dashboard's "Write off" link passes the item and batch code.
+    initial = {}
+    if request.GET.get("item", "").isdigit():
+        initial["item"] = int(request.GET["item"])
+    if request.GET.get("batch"):
+        initial["note"] = f"Expired batch {request.GET['batch'][:50]}"
+    form = ExpiryWriteOffForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
-        writeoff = form.save(commit=False)
-        writeoff.created_by = request.user
-        writeoff.save()
-        messages.success(request, "Expiry write-off recorded.")
-        return redirect("inventory:expiry_list")
+        data = form.cleaned_data
+        try:
+            # The service also takes the stock out and posts the loss to the journal.
+            log_expiry(
+                item=data["item"], quantity=data["quantity"], date_noticed=data["date_noticed"],
+                created_by=request.user, note=data.get("note") or "", request=request,
+            )
+        except (ValueError, ValidationError) as error:
+            # Both possible errors are about the quantity, and that field shows its errors.
+            form.add_error("quantity", error.messages[0] if isinstance(error, ValidationError) else str(error))
+        else:
+            messages.success(request, "Expiry write-off recorded.")
+            return redirect("inventory:expiry_list")
     return render(request, "inventory/expiry_form.html", {"form": form, "title": "New Expiry Write-off"})
 
 

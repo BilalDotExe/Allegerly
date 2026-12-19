@@ -1,5 +1,7 @@
 import shutil
 import tempfile
+from datetime import date
+from decimal import Decimal
 
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import ValidationError
@@ -68,6 +70,38 @@ class BusinessIsolationTests(TestCase):
             self.assertEqual(active_db(), "business_acme")
             with atomic():
                 self.assertTrue(transaction.get_connection("business_acme").in_atomic_block)
+
+    def test_new_business_gets_the_chart_of_accounts_and_its_own_journal(self):
+        from ledger.models import Account, JournalEntry
+        from ledger.posting import post_entry
+        with business_context(self.acme):
+            self.assertTrue(Account.objects.filter(key="cash", is_system=True).exists())
+            post_entry(date=date(2026, 1, 1), memo="Owner money", kind="manual",
+                       lines=[{"account": "cash", "debit": 5}, {"account": "capital", "credit": 5}])
+            self.assertEqual(JournalEntry.objects.count(), 1)
+        with business_context(self.bolt):
+            self.assertEqual(JournalEntry.objects.count(), 0)
+
+    def test_failed_posting_rolls_back_the_document_on_the_business_database(self):
+        # Services now use businesses.db.atomic, so a journal error undoes the
+        # invoice issue and its stock movements in the business's own database.
+        from inventory.models import Item, StockMovement
+        from invoices.models import Invoice, InvoiceLine
+        from invoices.services import issue_invoice
+        from ledger.models import Account
+        from production.services import create_production_batch
+        with business_context(self.acme):
+            boss = User.objects.get(username="acme_boss")
+            item = Item.objects.create(sku="S1", name="Bar", cost_price=Decimal("1"), sale_price=Decimal("3"))
+            create_production_batch(item, 5, date(2026, 1, 1), boss)
+            invoice = Invoice.objects.create(customer=Customer.objects.get(), created_by=boss)
+            InvoiceLine.objects.create(invoice=invoice, item=item, quantity=2, unit_price=Decimal("3"))
+            Account.objects.filter(key="sales").update(is_active=False)
+            with self.assertRaises(ValidationError):
+                issue_invoice(invoice, boss)
+            invoice.refresh_from_db()
+            self.assertEqual(invoice.status, "draft")
+            self.assertEqual(StockMovement.objects.filter(movement_type="sale").count(), 0)
 
     # --- sign-in -----------------------------------------------------------
 

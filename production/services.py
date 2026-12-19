@@ -1,10 +1,11 @@
-from django.db import transaction
+from businesses.db import atomic
 from django.core.exceptions import ValidationError
 from .models import ProductionBatch
 from audit.services import log as audit_log
+from ledger import posting
 
 
-@transaction.atomic
+@atomic
 def create_production_batch(item, quantity_produced, production_date, created_by, expiry_date=None, note='', request=None):
     if quantity_produced <= 0:
         raise ValidationError("Quantity produced must be positive.")
@@ -24,7 +25,7 @@ def create_production_batch(item, quantity_produced, production_date, created_by
     )
 
     from inventory.services import create_stock_movement
-    create_stock_movement(
+    movement = create_stock_movement(
         item=item,
         movement_type='production',
         quantity=quantity_produced,
@@ -32,6 +33,7 @@ def create_production_batch(item, quantity_produced, production_date, created_by
         created_by=created_by,
         source=batch,
     )
+    posting.post_production(batch, movement, user=created_by)
 
     audit_log(
         created_by,
