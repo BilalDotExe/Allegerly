@@ -1,7 +1,7 @@
 /* ---------- List edge padding (desktop/tablet): content breathes away from the card edge ---------- */
-.data-table thead th, .data-table tbody td, .app-table thead th, .app-table tbody td { padding-left: 10px; padding-right: 10px; }
-.data-table thead th:first-child, .data-table tbody td:first-child, .app-table thead th:first-child, .app-table tbody td:first-child { padding-left: 26px; }
-.data-table thead th:last-child, .data-table tbody td:last-child, .app-table thead th:last-child, .app-table tbody td:last-child { padding-right: 26px; }
+.data-table thead th, .data-table tbody td, .data-table tfoot th, .data-table tfoot td, .app-table thead th, .app-table tbody td { padding-left: 10px; padding-right: 10px; }
+.data-table thead th:first-child, .data-table tbody td:first-child, .data-table tfoot :is(th, td):first-child, .app-table thead th:first-child, .app-table tbody td:first-child { padding-left: 26px; }
+.data-table thead th:last-child, .data-table tbody td:last-child, .data-table tfoot :is(th, td):last-child, .app-table thead th:last-child, .app-table tbody td:last-child { padding-right: 26px; }
 .data-table .col-expand { padding-left: 22px; padding-right: 0; width: 56px; }
 .data-table .col-expand + th, .data-table .col-expand + td { padding-left: 4px; }
 .expand-card { padding-left: 80px; padding-right: 26px; }
@@ -74,8 +74,42 @@
   .data-table .cell-date, .data-table .cell-money, .data-table .cell-balance, .data-table .cell-link { font-size: 13px; }
   .data-table .status-group { justify-content: flex-end; }
   .data-table > tbody > tr.row-warn { background: linear-gradient(var(--warn-row), var(--warn-row)), var(--surface); }
-  .data-table .row-actions { justify-content: flex-end; gap: 10px; }
+  .data-table .row-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; white-space: normal; }
+  .data-table .row-actions > * + * { margin-left: 0; }
   .data-table .row-actions::before { display: none; }
+
+  /* statements (P&L, balance sheet, cash summary, trial balance) stay real tables:
+     two or three short columns read better as rows than as one card per line. */
+  .table-responsive:has(> .stmt-table) { overflow-x: auto; }
+  .data-table.stmt-table { display: table; }
+  .data-table.stmt-table thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; display: table-header-group; }
+  .data-table.stmt-table > tbody { display: table-row-group; padding: 0; }
+  .data-table.stmt-table > tfoot { display: table-footer-group; }
+  .data-table.stmt-table tr, .data-table.stmt-table > tbody > tr { display: table-row; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .data-table.stmt-table th, .data-table.stmt-table td, .data-table.stmt-table > tbody > tr > td { display: table-cell; width: auto; height: auto; min-height: 0; padding: 8px 10px !important; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .data-table.stmt-table > tbody > tr > td { text-align: left; }
+  .data-table.stmt-table > tbody > tr > td.text-end { text-align: right; }
+  .data-table.stmt-table > tbody > tr > td::before { content: none; }
+  .data-table.stmt-table .stmt-indent { padding-left: 20px !important; }
+  .data-table.stmt-table .stmt-section th { padding-top: 16px !important; }
+  .data-table.stmt-table > tbody > tr.stmt-total > td { border-top: 1px solid var(--line); }
+  .data-table.stmt-table > tbody > tr.stmt-grand > td { border-top: 2px solid var(--ink); background: var(--surface-2) !important; }
+
+  /* a cell with a second line (.ledger-sub, e.g. a health check note) stacks under its label */
+  .data-table > tbody > tr > td:has(> .ledger-sub) { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+  .data-table > tbody > tr > td:has(> .ledger-sub)::before { max-width: none; }
+
+  /* card tables with a totals row: keep the totals full width instead of a shrunk table */
+  .data-table:not(.stmt-table) > tfoot { display: table; width: 100%; }
+  .data-table:not(.stmt-table) > tfoot td, .data-table:not(.stmt-table) > tfoot th { padding: 10px 14px !important; text-align: right; }
+  .data-table:not(.stmt-table) > tfoot th:first-child, .data-table:not(.stmt-table) > tfoot td:first-child { text-align: left; }
+  /* a ledger line is a debit or a credit: drop the empty one from the card */
+  .data-table > tbody > tr > td.cell-money:empty { display: none; }
+  /* accounts: the description makes each card twice as tall; the name says enough on a phone */
+  .data-table.acct-table > tbody > tr > td.cell-wide { display: none; }
+  /* summary cards two to a row so the table isn't pushed far down */
+  .summary-card { min-width: 0; flex-basis: 140px; padding: 14px 16px; }
+  .summary-card strong { font-size: 18px; }
 
   /* audit log: long Object / Changes values stack under their label and wrap */
   .audit-table > tbody > tr > td.cell-wide { flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; white-space: normal; max-width: none; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
@@ -135,19 +169,27 @@
   main form > div:has(> .btn[type="submit"]) .btn { margin: 0 !important; }
 
   /* expense form: each line is a card; "Line 1" and the remove button share the top row */
-  #expense-lines, #expense-lines tbody { display: block; width: 100%; background: transparent !important; }
-  #expense-lines thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  #expense-lines tr.line-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 12px; padding: 10px 12px 14px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-  #expense-lines tr.line-row[hidden] { display: none; }
-  #expense-lines tr.line-row > td { display: block; width: auto; padding: 0; border: 0; background: transparent; }
-  #expense-lines tr.line-row > td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--faint); font-size: 12px; font-weight: 600; }
-  #expense-lines tr.line-row > td.line-no { grid-column: 1; grid-row: 1; align-self: center; color: var(--ink-2); font-weight: 650; text-align: left; }
-  #expense-lines tr.line-row > td.line-no::before { display: inline; margin: 0; content: "Line "; color: inherit; font-size: inherit; font-weight: inherit; }
-  #expense-lines tr.line-row > td.line-del-cell { grid-column: 2; grid-row: 1; justify-self: end; margin-right: -6px; }
-  #expense-lines tr.line-row > td.line-del-cell::before { display: none; }
-  #expense-lines td[data-label="Category"], #expense-lines td[data-label="Description"] { grid-column: 1 / -1; }
+  :is(#expense-lines, #entry-lines), :is(#expense-lines, #entry-lines) tbody { display: block; width: 100%; background: transparent !important; }
+  :is(#expense-lines, #entry-lines) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  :is(#expense-lines, #entry-lines) tr.line-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 12px; padding: 10px 12px 14px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  :is(#expense-lines, #entry-lines) tr.line-row[hidden] { display: none; }
+  :is(#expense-lines, #entry-lines) tr.line-row > td { display: block; width: auto; padding: 0; border: 0; background: transparent; }
+  :is(#expense-lines, #entry-lines) tr.line-row > td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--faint); font-size: 12px; font-weight: 600; }
+  :is(#expense-lines, #entry-lines) tr.line-row > td.line-no { grid-column: 1; grid-row: 1; align-self: center; color: var(--ink-2); font-weight: 650; text-align: left; }
+  :is(#expense-lines, #entry-lines) tr.line-row > td.line-no::before { display: inline; margin: 0; content: "Line "; color: inherit; font-size: inherit; font-weight: inherit; }
+  :is(#expense-lines, #entry-lines) tr.line-row > td.line-del-cell { grid-column: 2; grid-row: 1; justify-self: end; margin-right: -6px; }
+  :is(#expense-lines, #entry-lines) tr.line-row > td.line-del-cell::before { display: none; }
+  :is(#expense-lines, #entry-lines) td[data-label="Category"], :is(#expense-lines, #entry-lines) td[data-label="Description"] { grid-column: 1 / -1; }
+  #entry-lines td[data-label="Account"], #entry-lines td[data-label="Note"] { grid-column: 1 / -1; }
   .expense-lines-foot { flex-wrap: wrap; }
   #add-line { width: 100%; }
+
+  /* statement tabs scroll sideways instead of wrapping to two lines */
+  .statement-tabs { max-width: 100%; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .statement-tabs::-webkit-scrollbar { display: none; }
+  .statement-tabs a { flex: none; }
+  /* Export CSV and Print side by side */
+  .page-actions.statement-actions, .statement-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 
   /* touch targets (pagination lives with .pager in app.css) */
   .icon-btn { width: 36px; height: 36px; }

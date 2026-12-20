@@ -42,5 +42,6 @@
   </table></div>
 </section>
 
+{% load ledger_tags %}{% journal_panel credit %}
 <a href="{% url 'invoices:credit_list' %}" class="page-back">← Back to Credit Notes</a>
 {% endblock %}

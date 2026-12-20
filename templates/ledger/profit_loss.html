@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load money_filters static %}
+{% block title %}Profit & loss | Alledgerly{% endblock %}
+{% block content %}
+{% include "ledger/_statement_head.html" with title="Profit & loss" subtitle="Did the business make money? Income, less what the goods sold cost, less expenses." %}
+{% with r=report %}
+<div class="summary-strip">
+  <div class="summary-card"><span>Income</span><strong>{{ r.income.total|usd }}</strong></div>
+  <div class="summary-card"><span>Gross profit</span><strong>{{ r.gross.amount|usd }}</strong></div>
+  <div class="summary-card"><span>Net profit</span><strong class="{% if r.net.amount < 0 %}text-loss{% endif %}">{{ r.net.amount|usd }}</strong></div>
+</div>
+<section class="table-panel statement" aria-label="Profit and loss">
+  <div class="table-heading"><div><h2>{{ r.start|date:"M j, Y" }} to {{ r.end|date:"M j, Y" }}</h2><p>Compared with {{ r.prev_start|date:"M j, Y" }} to {{ r.prev_end|date:"M j, Y" }}</p></div></div>
+  <div class="table-responsive"><table class="table data-table stmt-table">
+    <thead><tr><th scope="col">Line</th><th scope="col" class="text-end">This period</th><th scope="col" class="text-end">Previous</th></tr></thead>
+    <tbody>
+      {% include "ledger/_stmt_section.html" with heading="Income" rows=r.income.rows total=r.income.total previous=r.income.previous compare=True %}
+      {% include "ledger/_stmt_section.html" with heading="Cost of sales" rows=r.cost.rows total=r.cost.total previous=r.cost.previous compare=True %}
+      <tr class="stmt-grand"><th scope="row">Gross profit</th><td class="text-end">{{ r.gross.amount|usd }}</td><td class="text-end stmt-prev">{{ r.gross.previous|usd }}</td></tr>
+      {% include "ledger/_stmt_section.html" with heading="Expenses" rows=r.expenses.rows total=r.expenses.total previous=r.expenses.previous compare=True %}
+      <tr class="stmt-grand"><th scope="row">Net profit</th><td class="text-end">{{ r.net.amount|usd }}</td><td class="text-end stmt-prev">{{ r.net.previous|usd }}</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<p class="statement-foot">Sales returns show as a negative income line. Cost of sales counts only the soap that was actually sold; unsold stock stays on the balance sheet.</p>
+{% endwith %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/print-button.js' %}"></script><script src="{% static 'js/statement-tabs.js' %}"></script>{% endblock %}

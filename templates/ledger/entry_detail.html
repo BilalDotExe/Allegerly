@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load money_filters %}
+{% block title %}{{ entry.number }} | Alledgerly{% endblock %}
+{% block content %}
+<a class="page-back page-back-top" href="{% url 'ledger:journal' %}">← Back to Journal</a>
+<div class="page-heading detail-heading">
+  <div>
+    <h1>{{ entry.number }} <span class="status-pill status-pill-{{ entry.tone }}">{{ entry.get_kind_display }}</span></h1>
+    <p class="page-subtitle">{{ entry.memo|default:"No memo" }}</p>
+  </div>
+  <div class="page-actions">
+    {% if can_reverse %}<a class="btn btn-outline-danger" href="{% url 'ledger:entry_reverse' entry.pk %}">Reverse entry</a>{% endif %}
+  </div>
+</div>
+
+<div class="summary-strip">
+  <div class="summary-card"><span>Amount</span><strong>{{ total_debit|usd }}</strong></div>
+  <div class="summary-card"><span>Date</span><strong>{{ entry.date|date:"M j, Y" }}</strong></div>
+  <div class="summary-card"><span>From</span><strong>{% if entry.link %}{% if entry.link.url %}<a href="{{ entry.link.url }}">{{ entry.link.label }}</a>{% else %}{{ entry.link.label }}{% endif %}{% else %}Manual entry{% endif %}</strong></div>
+  <div class="summary-card"><span>Entered by</span><strong>{{ entry.created_by.get_username|default:"System" }}</strong></div>
+</div>
+
+{% if entry.reverses or reversals %}
+<div class="ledger-note">
+  <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+  {% if entry.reverses %}This entry cancels <a href="{% url 'ledger:entry_detail' entry.reverses_id %}">{{ entry.reverses.number }}</a>.{% endif %}
+  {% for r in reversals %}Cancelled by <a href="{% url 'ledger:entry_detail' r.pk %}">{{ r.number }}</a> on {{ r.date|date:"M j, Y" }}.{% endfor %}
+</div>
+{% elif entry.kind == "auto" %}
+<p class="ledger-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Written automatically. To change it, change its document{% if entry.link.url %} (<a href="{{ entry.link.url }}">{{ entry.link.label }}</a>){% endif %}: void the invoice, edit the expense, and so on.</p>
+{% endif %}
+
+<section class="table-panel" aria-label="Lines">
+  <div class="table-heading"><div><h2>Debits and credits</h2><p>Debits always equal credits.</p></div></div>
+  <div class="table-responsive">{% include "ledger/_entry_lines.html" with totals=True %}</div>
+</section>
+{% endblock %}

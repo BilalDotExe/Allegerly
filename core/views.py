@@ -166,11 +166,17 @@ def analytics(request):
 
 
 def _owner_home(request):
+    from ledger.reports import money_snapshot, opening_balances_row
     today = timezone.localdate()
-    # TODO money snapshot from the ledger app (Cash, Bank, Owed to you, You owe, Stock value).
+    money_tiles = money_snapshot()
+    attention_rows = build_attention(today)
+    opening_row = opening_balances_row(money_tiles)
+    if opening_row:
+        attention_rows.insert(0, opening_row)
     return render(request, "core/home.html", {
         "today": today,
-        "attention_rows": build_attention(today),
+        "money_tiles": money_tiles,
+        "attention_rows": attention_rows,
         "recent_activity": recent_activity(),
     })
 

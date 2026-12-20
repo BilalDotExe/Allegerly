@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load money_filters %}
+{% block title %}Reverse {{ entry.number }} | Alledgerly{% endblock %}
+{% block content %}
+<a class="page-back page-back-top" href="{% url 'ledger:entry_detail' entry.pk %}">← Back to entry {{ entry.number }}</a>
+<h1 class="form-page-title">Reverse {{ entry.number }}</h1>
+<div class="row"><div class="col-md-6">
+  <p class="form-page-lede">This posts a new entry with every debit and credit swapped, so {{ entry.number }} ({{ entry.memo }}, {{ entry.total|usd }}) no longer counts. Nothing is deleted. If the entry was wrong, post a corrected one afterwards.</p>
+  <form method="post" class="app-form">{% csrf_token %}
+    <div class="mb-3">{% include "partials/_form_field.html" with field=form.date %}</div>
+    <div class="mb-3">{% include "partials/_form_field.html" with field=form.reason %}</div>
+    <button class="btn btn-danger">Reverse entry</button>
+    <a class="btn btn-outline-secondary ms-2" href="{% url 'ledger:entry_detail' entry.pk %}">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

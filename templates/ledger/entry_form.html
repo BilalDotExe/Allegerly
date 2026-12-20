@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}New journal entry | Alledgerly{% endblock %}
+{% block content %}
+<a class="page-back page-back-top" href="{% url 'ledger:journal' %}">← Back to Journal</a>
+<h1 class="form-page-title">New journal entry</h1>
+<p class="form-page-lede">For money the app can't see by itself: your own money in or out, loans, moving cash to the bank, opening balances. Sales, purchases and expenses are recorded for you.</p>
+
+<nav class="entry-templates" aria-label="Start from">
+  {% for key, t in templates.items %}
+  <a class="entry-template{% if key == template_name %} active{% endif %}" href="?template={{ key }}"{% if key == template_name %} aria-current="true"{% endif %}><i class="fa-solid {{ t.icon }}" aria-hidden="true"></i><span>{{ t.label }}</span></a>
+  {% endfor %}
+</nav>
+
+<form method="post" class="app-form ledger-entry-form" novalidate>
+  {% csrf_token %}{{ form.kind }}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+  <div class="card mb-3"><div class="card-body">
+    <p class="entry-template-help"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ template.help }}</p>
+    <div class="row g-3">
+      <div class="col-md-3">{% include "partials/_form_field.html" with field=form.date %}</div>
+      <div class="col-md-9">{% include "partials/_form_field.html" with field=form.memo %}</div>
+    </div>
+  </div></div>
+
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="card-section-title">Lines</h2>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+    <div class="table-responsive line-items-wrap"><table class="table line-items" id="entry-lines">
+      <thead><tr>
+        <th scope="col" class="line-no-head">#</th><th scope="col" class="col-account">Account</th><th scope="col">Note</th>
+        <th scope="col" class="col-amount">Debit</th><th scope="col" class="col-amount">Credit</th>
+        <th scope="col" class="line-del-head"><span class="visually-hidden">Remove</span></th>
+      </tr></thead>
+      <tbody>{% for line_form in formset.forms %}{% include "ledger/_entry_line_row.html" %}{% endfor %}</tbody>
+    </table></div>
+    <div class="expense-lines-foot">
+      <button type="button" class="btn btn-outline-primary" id="add-line"><i class="fa-solid fa-plus" aria-hidden="true"></i>Add line</button>
+      <div class="entry-balance" id="entry-balance" aria-live="polite">
+        <span>Debits <strong data-total="debit">$0.00</strong></span>
+        <span>Credits <strong data-total="credit">$0.00</strong></span>
+        <span class="entry-balance-state" data-state>Enter amounts</span>
+      </div>
+    </div>
+  </div></div>
+
+  <div><button class="btn btn-primary" type="submit" id="save-entry">Save entry</button>
+  <a class="btn btn-outline-secondary ms-2" href="{% url 'ledger:journal' %}">Cancel</a></div>
+  <template id="entry-line-template">{% include "ledger/_entry_line_row.html" with line_form=formset.empty_form %}</template>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/ledger-entry-form.js' %}"></script>{% endblock %}

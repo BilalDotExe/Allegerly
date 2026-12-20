@@ -51,19 +51,20 @@ def void_invoice(invoice: Invoice, user, reason: str, request=None):
         raise ValidationError("Only issued or paid invoices can be voided.")
 
     from inventory.services import create_stock_movement
+    restocked = []
     for line in invoice.lines.all():
-        create_stock_movement(
+        restocked.append(create_stock_movement(
             item=line.item,
             movement_type='adjustment',
             quantity=line.quantity,
             note=f"Reversal: void of {invoice.invoice_number} ({reason})",
             created_by=user,
             source=invoice,
-        )
+        ))
 
     invoice.status = 'voided'
     invoice.save(update_fields=['status'])
-    posting.post_invoice_voided(invoice, user=user)
+    posting.post_invoice_voided(invoice, user=user, restock_movements=restocked)
     audit_log(user, 'invoice_voided', invoice, changes={'reason': reason}, request=request)
     return invoice
 

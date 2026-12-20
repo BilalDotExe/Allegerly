@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load money_filters %}
+{% block title %}{{ account.code }} {{ account.name }} | Alledgerly{% endblock %}
+{% block content %}
+<a class="page-back page-back-top" href="{% url 'ledger:accounts' %}">← Back to Accounts</a>
+<div class="page-heading detail-heading">
+  <div><h1>{{ account.name }}</h1><p class="page-subtitle">Account {{ account.code }} · {{ account.get_type_display }}{% if account.description %} · {{ account.description }}{% endif %}</p></div>
+  <div class="page-actions">
+    <a class="btn btn-outline-primary export-button" href="?{{ export_query }}"><span aria-hidden="true">↓</span> Export CSV</a>
+    <a class="btn btn-outline-primary export-button" href="{% url 'ledger:account_edit' account.pk %}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit account</a>
+  </div>
+</div>
+
+<div class="summary-strip">
+  {% if start %}<div class="summary-card"><span>Balance before {{ start|date:"M j, Y" }}</span><strong>{{ opening|usd }}</strong></div>{% endif %}
+  <div class="summary-card"><span>Total debits</span><strong>{{ total_debit|usd }}</strong></div>
+  <div class="summary-card"><span>Total credits</span><strong>{{ total_credit|usd }}</strong></div>
+  <div class="summary-card"><span>{% if form.cleaned_data.end_date %}Balance on {{ form.cleaned_data.end_date|date:"M j, Y" }}{% else %}Balance today{% endif %}</span><strong>{{ closing|usd }}</strong></div>
+</div>
+
+{% url 'ledger:account_ledger' account.pk as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url filter_title="Find lines" %}
+
+<section class="table-panel" aria-label="Account lines">
+  <div class="table-heading"><div><h2>Every line</h2><p>Newest first. Balance is the running total after each line.</p></div></div>
+  <div class="table-responsive"><table class="table data-table">
+    <thead><tr><th scope="col">Date</th><th scope="col">Entry</th><th scope="col">What happened</th><th scope="col">Party</th><th scope="col" class="text-end">Debit</th><th scope="col" class="text-end">Credit</th><th scope="col" class="text-end">Balance</th></tr></thead>
+    <tbody>
+      {% for line in page_obj %}
+      <tr>
+        <td class="cell-date">{{ line.entry.date|date:"M j, Y" }}</td>
+        <td><a class="table-primary-link cell-link" href="{% url 'ledger:entry_detail' line.entry_id %}">{{ line.entry.number }}</a></td>
+        <td class="cell-wide">{{ line.entry.memo }}{% if line.memo %}<span class="ledger-sub">{{ line.memo }}</span>{% endif %}</td>
+        <td>{% if line.customer %}{{ line.customer.name }}{% elif line.vendor %}{{ line.vendor.name }}{% else %}—{% endif %}</td>
+        <td class="text-end cell-money">{% if line.debit %}{{ line.debit|usd }}{% endif %}</td>
+        <td class="text-end cell-money">{% if line.credit %}{{ line.credit|usd }}{% endif %}</td>
+        <td class="text-end cell-balance">{{ line.balance|usd }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7"><div class="list-empty-state"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><span><strong>No lines</strong><small>Nothing has been posted to this account{% if start %} in these dates{% endif %}.</small></span></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% include "partials/_pagination.html" %}
+{% endblock %}

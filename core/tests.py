@@ -329,7 +329,8 @@ class OwnerHomeTests(TestCase):
         self.assertContains(response, '<h1>Home</h1>', html=True)
         self.assertContains(response, 'Quick actions')
         self.assertContains(response, reverse('invoices:create'))
-        self.assertContains(response, 'aria-disabled="true"')   # Journal tiles, not built yet
+        self.assertContains(response, reverse("ledger:journal"))        # Journal tiles are live
+        self.assertContains(response, reverse("ledger:entry_create"))
         self.assertContains(response, reverse('analytics'))
 
     def test_admin_and_staff_keep_dashboard_with_attention(self):
@@ -416,7 +417,7 @@ class OwnerHomeTests(TestCase):
         self.assertIn('1 draft invoice not issued', labels)
 
         self.client.force_login(self.owner)
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(24):   # 21 + money tiles (2) + opening-balance check (1)
             response = self.client.get(reverse('dashboard'))
         self.assertContains(response, '1 overdue invoice')
         self.assertContains(response, '$40.00')

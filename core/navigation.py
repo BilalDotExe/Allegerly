@@ -39,6 +39,18 @@ NAV_GROUPS = [
          "match": ["inventory:adjust"], "perm": "inventory.add_stockmovement"},
         {"label": "Audit Log", "icon": "fa-clock-rotate-left", "url": "audit:list", "match": ["audit"], "perm": "audit.view_auditlog"},
     ]},
+    # The books. Only the owner (superuser) ever sees these.
+    {"key": "accounting", "label": "Accounting", "items": [
+        {"label": "Journal", "icon": "fa-book", "url": "ledger:journal",
+         "match": ["ledger:journal", "ledger:entry_create", "ledger:entry_detail", "ledger:entry_reverse"],
+         "superuser_only": True},
+        {"label": "Accounts", "icon": "fa-list-ol", "url": "ledger:accounts",
+         "match": ["ledger:accounts", "ledger:account_create", "ledger:account_ledger", "ledger:account_edit"],
+         "superuser_only": True},
+        {"label": "Statements", "icon": "fa-scale-balanced", "url": "ledger:profit_loss",
+         "match": ["ledger:profit_loss", "ledger:balance_sheet", "ledger:trial_balance", "ledger:cash_summary"],
+         "superuser_only": True},
+    ]},
 ]
 
 # Pages reached from the account menu rather than the sidebar.
@@ -56,6 +68,9 @@ LEAF_LABELS = {
     "statement": "Statement", "credit_apply": "Apply credit", "credit_refund": "Refund",
     "issue": "Issue", "void": "Void", "place": "Place order", "receive": "Receive",
     "close": "Close", "cancel": "Cancel", "stock": "Stock levels",
+    "entry_create": "New entry", "entry_detail": "Entry", "entry_reverse": "Reverse",
+    "account_create": "New", "account_ledger": "Ledger", "account_edit": "Edit",
+    "balance_sheet": "Balance sheet", "trial_balance": "Trial balance", "cash_summary": "Cash summary",
 }
 
 
@@ -64,6 +79,8 @@ def _owns(item, namespace, url_name):
 
 
 def _visible(item, user, employee):
+    if item.get("superuser_only") and not user.is_superuser:
+        return False
     if item.get("staff_only") and employee:
         return False
     return not item.get("perm") or user.has_perm(item["perm"])

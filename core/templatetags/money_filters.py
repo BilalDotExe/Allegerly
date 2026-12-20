@@ -21,3 +21,12 @@ def usd(value):
         return value
     sign = "-" if amount < 0 else ""
     return f"{sign}${abs(amount):,.2f}"
+
+
+@register.filter(name="sub")
+def sub(value, other):
+    """{{ a|sub:b }} is a - b, for showing a difference between two amounts."""
+    try:
+        return Decimal(str(value or 0)) - Decimal(str(other or 0))
+    except (InvalidOperation, TypeError, ValueError):
+        return ""

@@ -39,5 +39,6 @@
   </table></div>
 </section>
 {% endif %}
+{% load ledger_tags %}{% journal_panel expense_report %}
 <a href="{% url 'expenses:list' %}" class="page-back">← Back to Expenses</a>
 {% endblock %}

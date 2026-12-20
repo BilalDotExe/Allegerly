@@ -1,0 +1,8 @@
+<tr class="line-row">
+  <td class="line-no" data-label="Line">{{ forloop.counter|default:"" }}</td>
+  <td data-label="Account">{{ line_form.account }}{% if line_form.account.errors %}<div class="text-danger small">{{ line_form.account.errors|join:" " }}</div>{% endif %}{% if line_form.non_field_errors %}<div class="text-danger small">{{ line_form.non_field_errors|join:" " }}</div>{% endif %}</td>
+  <td data-label="Note">{{ line_form.memo }}</td>
+  <td data-label="Debit" class="col-amount">{{ line_form.debit }}{% if line_form.debit.errors %}<div class="text-danger small">{{ line_form.debit.errors|join:" " }}</div>{% endif %}</td>
+  <td data-label="Credit" class="col-amount">{{ line_form.credit }}{% if line_form.credit.errors %}<div class="text-danger small">{{ line_form.credit.errors|join:" " }}</div>{% endif %}</td>
+  <td data-label="Remove" class="line-del-cell"><button type="button" class="line-del-btn" aria-label="Remove line" title="Remove line"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></td>
+</tr>

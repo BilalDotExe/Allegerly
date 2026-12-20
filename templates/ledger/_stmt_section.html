@@ -1,0 +1,4 @@
+{% load money_filters %}<tr class="stmt-section"><th scope="rowgroup" colspan="{% if compare %}3{% else %}2{% endif %}">{{ heading }}</th></tr>
+{% for r in rows %}<tr><td class="stmt-indent"><a href="{% url 'ledger:account_ledger' r.account.pk %}"><span class="ledger-code">{{ r.account.code }}</span> {{ r.account.name }}</a></td><td class="text-end cell-money">{{ r.amount|usd }}</td>{% if compare %}<td class="text-end cell-money stmt-prev">{{ r.previous|usd }}</td>{% endif %}</tr>
+{% empty %}<tr><td class="stmt-indent text-secondary" colspan="{% if compare %}3{% else %}2{% endif %}">Nothing yet</td></tr>{% endfor %}
+<tr class="stmt-total"><th scope="row">Total {{ heading|lower }}</th><td class="text-end">{{ total|usd }}</td>{% if compare %}<td class="text-end stmt-prev">{{ previous|usd }}</td>{% endif %}</tr>

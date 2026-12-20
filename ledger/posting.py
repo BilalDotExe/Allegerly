@@ -22,6 +22,7 @@ Event names (the `event` column) and their sources
 --------------------------------------------------
 invoice_issued      Invoice        Dr AR / Cr Sales / Cr Sales tax, Dr COGS / Cr Inventory
 invoice_voided      Invoice        reversal of invoice_issued
+void_stock_difference Invoice      Inventory vs Inventory adjustments, when a void restocks a different value
 payment             Payment        Dr Cash or Bank / Cr AR
 credit_note         CreditNote     Dr Sales returns / Cr Customer credits
 return_restock      ReturnRecord   Dr Inventory / Cr COGS
@@ -43,6 +44,7 @@ from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.db.models import Sum
 from django.utils import timezone
 
 from businesses.db import atomic
@@ -199,7 +201,12 @@ def stock_value(movements):
     """Standard-cost value of some stock movements: sum of |quantity| x unit_cost."""
     total = Decimal('0')
     for movement in movements:
-        total += abs(movement.quantity) * (movement.unit_cost or Decimal('0'))
+        cost = movement.unit_cost
+        if cost is None:
+            # Movements from before the journal existed have no snapshot:
+            # the item's current cost price is the best figure there is.
+            cost = movement.item.cost_price
+        total += abs(movement.quantity) * (cost or Decimal('0'))
     return money(total)
 
 
@@ -223,7 +230,7 @@ def _stock_move_entry(*, debit, credit, value, date, memo, event, source, user):
 # Sales: invoices, payments, returns, credit notes
 # ---------------------------------------------------------------------------
 
-def post_invoice_issued(invoice, sale_movements, user=None):
+def post_invoice_issued(invoice, sale_movements, user=None, date=None):
     """Dr AR (total) / Cr Sales (subtotal) / Cr Sales tax, and Dr COGS / Cr Inventory
     at the standard cost of the stock that left. One entry, event "invoice_issued"."""
     customer = invoice.customer
@@ -244,21 +251,46 @@ def post_invoice_issued(invoice, sale_movements, user=None):
     if not lines:
         return None
     return post_entry(
-        date=invoice.issue_date or timezone.localdate(),
+        date=invoice.issue_date or date or timezone.localdate(),
         memo=f'Invoice {invoice.invoice_number} issued to {customer.name}',
         lines=lines, event='invoice_issued', source=invoice, user=user,
     )
 
 
-def post_invoice_voided(invoice, user=None, date=None):
-    """Reverse the invoice's issue entry (event "invoice_voided"). Payments are left alone."""
+def post_invoice_voided(invoice, user=None, date=None, restock_movements=None):
+    """Reverse the invoice's issue entry (event "invoice_voided"). Payments are left alone.
+
+    `restock_movements` are the stock movements the void put back on the shelf.
+    If their value differs from the cost the issue entry took out (for example
+    an old invoice that never moved stock when it was issued), the difference
+    is posted too (event "void_stock_difference"), so Inventory keeps matching
+    the stock on hand.
+    """
+    date = date or timezone.localdate()
     entry = _entries_for(invoice).filter(event='invoice_issued').first()
-    if entry is None or entry.reversals.exists():
-        return None
-    return reverse_entry(
-        entry, date=date or timezone.localdate(), user=user, event='invoice_voided',
-        memo=f'Invoice {invoice.invoice_number} voided',
-    )
+    reversal = None
+    if entry is not None and not entry.reversals.exists():
+        reversal = reverse_entry(
+            entry, date=date, user=user, event='invoice_voided',
+            memo=f'Invoice {invoice.invoice_number} voided',
+        )
+    if restock_movements is not None:
+        taken_out = Decimal('0')
+        if entry is not None:
+            taken_out = entry.lines.filter(account__key='inventory').aggregate(
+                total=Sum('credit'))['total'] or Decimal('0')
+        difference = money(stock_value(restock_movements) - taken_out)
+        if difference:
+            up = difference > 0
+            post_entry(
+                date=date, memo=f'Stock difference on voiding {invoice.invoice_number}',
+                event='void_stock_difference', source=invoice, user=user,
+                lines=[
+                    {'account': 'inventory' if up else 'inventory_adjustments', 'debit': abs(difference)},
+                    {'account': 'inventory_adjustments' if up else 'inventory', 'credit': abs(difference)},
+                ],
+            )
+    return reversal
 
 
 def post_payment(payment, user=None):
@@ -303,14 +335,14 @@ def post_return_restock(record, movement, user=None):
     )
 
 
-def post_credit_applied(application, user=None):
+def post_credit_applied(application, user=None, date=None):
     """Credit used against an invoice: Dr Customer credits / Cr AR."""
     amount = money(application.amount)
     if amount <= 0:
         return None
     customer = application.credit_note.customer
     return post_entry(
-        date=timezone.localdate(),
+        date=date or timezone.localdate(),
         memo=f'{application.credit_note.credit_number} applied to {application.invoice.invoice_number}',
         event='credit_applied', source=application, user=user,
         lines=[
@@ -351,7 +383,8 @@ def post_goods_received(receipt, user=None):
         {'account': 'materials', 'debit': line.line_total, 'memo': f'{line.po_line.item_name} x{line.quantity}'}
         for line in receipt.lines.select_related('po_line')
     ]
-    is_first_receipt = not po.receipts.exclude(pk=receipt.pk).exists()
+    # "First" by order of entry, so a replay of old deliveries gets it right too.
+    is_first_receipt = not po.receipts.filter(pk__lt=receipt.pk).exists()
     if is_first_receipt:
         lines.append({'account': 'materials', 'debit': po.tax_amount, 'memo': 'Purchase tax'})
         lines.append({'account': 'materials', 'debit': money(po.shipping_cost or 0), 'memo': 'Shipping / other charges'})
@@ -477,14 +510,14 @@ def post_expiry(writeoff, movement, user=None):
     )
 
 
-def post_stock_adjustment(movement, user=None):
+def post_stock_adjustment(movement, user=None, date=None):
     """Manual count correction. Stock found: Dr Inventory / Cr Inventory adjustments.
     Stock missing: the other way round."""
     found = movement.quantity > 0
     return _stock_move_entry(
         debit='inventory' if found else 'inventory_adjustments',
         credit='inventory_adjustments' if found else 'inventory',
-        value=stock_value([movement]), date=timezone.localdate(),
+        value=stock_value([movement]), date=date or timezone.localdate(),
         memo=f'Stock adjustment {movement.item.name} {movement.quantity:+d}: {movement.note or ""}',
         event='stock_adjustment', source=movement, user=user,
     )

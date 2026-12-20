@@ -1,0 +1,24 @@
+{# Heading, statement tabs and the period filter shared by every statement. #}
+<div class="page-heading list-page-heading">
+  <div><h1>{{ title }}</h1><p class="page-subtitle">{{ subtitle }}</p></div>
+  <div class="page-actions statement-actions">
+    <a class="btn btn-outline-primary export-button" href="?{{ export_query }}"><span aria-hidden="true">↓</span> Export CSV</a>
+    <button type="button" class="btn btn-outline-primary export-button" data-print><i class="fa-solid fa-print" aria-hidden="true"></i> Print</button>
+  </div>
+</div>
+{% url 'ledger:profit_loss' as pl_url %}{% url 'ledger:balance_sheet' as bs_url %}{% url 'ledger:trial_balance' as tb_url %}{% url 'ledger:cash_summary' as cs_url %}
+<nav class="range-toggle statement-tabs" aria-label="Statements">
+  <a href="{{ pl_url }}"{% if request.path == pl_url %} class="active" aria-current="page"{% endif %}>Profit &amp; loss</a>
+  <a href="{{ bs_url }}"{% if request.path == bs_url %} class="active" aria-current="page"{% endif %}>Balance sheet</a>
+  <a href="{{ cs_url }}"{% if request.path == cs_url %} class="active" aria-current="page"{% endif %}>Cash summary</a>
+  <a href="{{ tb_url }}"{% if request.path == tb_url %} class="active" aria-current="page"{% endif %}>Trial balance</a>
+</nav>
+
+<section class="filter-panel statement-filter" aria-label="Choose dates">
+  <form method="get" class="filter-form">
+    {% if not single_date %}<div class="filter-field"><label class="form-label" for="id_start_date">From</label>{{ form.start_date }}</div>{% endif %}
+    <div class="filter-field"><label class="form-label" for="id_end_date">{% if single_date %}As of{% else %}To{% endif %}</label>{{ form.end_date }}</div>
+    <div class="filter-actions"><button class="btn btn-primary" type="submit">Show</button></div>
+    <div class="statement-presets" role="group" aria-label="Quick dates"><span class="statement-presets-label">Quick dates</span>{% for p in presets %}<a class="statement-preset{% if p.current %} active{% endif %}" href="?{{ p.query }}"{% if p.current %} aria-current="true"{% endif %}>{{ p.label }}</a>{% endfor %}</div>
+  </form>
+</section>

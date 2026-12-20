@@ -79,5 +79,6 @@
     </tbody>
   </table></div>
 </section>
+{% load ledger_tags %}{% journal_panel po %}
 <a href="{% url 'purchasing:list' %}" class="page-back">← Back to Purchase Orders</a>
 {% endblock %}

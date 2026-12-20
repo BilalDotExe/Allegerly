@@ -365,10 +365,18 @@ main .card-header { border-bottom-color: var(--line); background: transparent; f
 main .table { --bs-table-bg: var(--surface); --bs-table-color: var(--ink-2); --bs-table-hover-bg: var(--row-hover); --bs-table-hover-color: var(--ink); --bs-table-border-color: var(--line); }
 main .table thead.table-dark th { border-color: var(--accent-deep); background: var(--accent-deep); color: #f4f8f6; }
 main .table:not(.app-table):not(.data-table):not(.line-items) thead th { font-size: 11px; font-weight: 600; }
-main .btn { border-radius: 999px; font-weight: 550; transition: transform .4s var(--ease), background-color .4s var(--ease), border-color .4s var(--ease), color .4s var(--ease), box-shadow .4s var(--ease); }
+/* One button size for every page: 40px pill, same height as the form inputs.
+   More specific rules (filters, table rows, dialogs) still set their own size. */
+main .btn { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 550; white-space: nowrap; transition: transform .4s var(--ease), background-color .4s var(--ease), border-color .4s var(--ease), color .4s var(--ease), box-shadow .4s var(--ease); }
 main .btn:active { transform: scale(.98); }
+main .btn-sm { min-height: 32px; padding: 0 14px; font-size: 12px; }
+/* Heading buttons (Export CSV, New ...): same text size as every other button. */
+main .app-primary-button { gap: 10px; padding: 0 17px; }
+main .export-button { padding: 0 16px; }
 main .btn-primary { border-color: var(--accent-fill-strong); background: linear-gradient(180deg, var(--accent-fill) 0%, var(--accent-fill-strong) 100%); box-shadow: inset 0 1px 1px rgb(255 255 255 / 20%); color: var(--on-accent); }
 main .btn-primary:hover, main .btn-primary:focus { border-color: var(--accent-fill-deep); background: linear-gradient(180deg, var(--accent-fill-strong) 0%, var(--accent-fill-deep) 100%); color: var(--on-accent); }
+/* Disabled: a flat grey fill reads as "not yet" better than a faded green. */
+main .btn-primary:disabled, main .btn-primary.disabled { border-color: var(--neutral-ring); background: var(--neutral-bg); box-shadow: none; color: var(--muted); opacity: 1; }
 main .btn-outline-primary { --bs-btn-color: var(--accent-strong); --bs-btn-border-color: rgb(var(--accent-rgb) / 38%); --bs-btn-hover-color: var(--on-accent); --bs-btn-hover-bg: var(--accent-fill); --bs-btn-hover-border-color: var(--accent-fill); --bs-btn-active-color: var(--on-accent); --bs-btn-active-bg: var(--accent-fill-strong); --bs-btn-active-border-color: var(--accent-fill-strong); }
 main .btn-outline-secondary { --bs-btn-color: var(--ink-2); --bs-btn-border-color: var(--line-strong); --bs-btn-hover-color: var(--ink); --bs-btn-hover-bg: var(--hover-tint); --bs-btn-hover-border-color: var(--line-strong); --bs-btn-active-color: var(--ink); --bs-btn-active-bg: var(--hover-tint-strong); --bs-btn-active-border-color: var(--line-strong); }
 main .form-control, main .form-select { min-height: 40px; border-color: var(--line-strong); border-radius: 11px; color: var(--ink); font-size: 13px; transition: border-color .35s var(--ease), box-shadow .35s var(--ease), background-color .35s var(--ease); }
@@ -459,6 +467,16 @@ a.btn.btn-outline-secondary { place-content: center; }
 .summary-card span { display: block; color: var(--faint); font-size: 11px; font-weight: 550; letter-spacing: .02em; }
 .summary-card strong { display: block; margin-top: 5px; color: var(--ink); font-size: 20px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .page-back { display: inline-block; margin-top: 20px; font-size: 12.5px; font-weight: 600; }
+/* Back link above the h1 (carries .page-back too). */
+.page-back-top { display: inline-block; margin: 0 0 10px; }
+
+/* Accounts: the five tables share one set of column widths so they line up. */
+.acct-table { width: 100%; table-layout: fixed; }
+.acct-table col.col-code { width: 90px; }
+.acct-table col.col-name { width: 32%; }
+.acct-table col.col-about { width: auto; }
+.acct-table col.col-balance { width: 160px; }
+.acct-table col.col-action { width: 90px; }
 
 /* ---------- Pagination (partials/_pagination.html, used by every list) ----------
    Same 20px gap below the table as between stacked panels; the summary sits on the
@@ -846,17 +864,17 @@ button, .btn, a, summary, label, .side-link, .row-expand, .icon-btn, input, sele
 .expand-lines-list dd { margin: 0; color: var(--ink-2); }
 
 /* ---------- Expense form: line table ---------- */
-#expense-lines thead th { white-space: nowrap; }
-#expense-lines tbody td { padding: 8px 6px; vertical-align: middle; }
-#expense-lines .line-no-head, #expense-lines .line-no { width: 44px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
-#expense-lines .col-category { width: 24%; }
-#expense-lines .col-amount { width: 140px; }
-#expense-lines .col-reference { width: 18%; }
-#expense-lines .line-del-head, #expense-lines .line-del-cell { width: 52px; text-align: center; }
-#expense-lines .col-amount input { text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
-#expense-lines .col-amount input::-webkit-inner-spin-button, #expense-lines .col-amount input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+:is(#expense-lines, #entry-lines) thead th { white-space: nowrap; }
+:is(#expense-lines, #entry-lines) tbody td { padding: 8px 6px; vertical-align: middle; }
+:is(#expense-lines, #entry-lines) .line-no-head, :is(#expense-lines, #entry-lines) .line-no { width: 44px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+:is(#expense-lines, #entry-lines) .col-category { width: 24%; }
+:is(#expense-lines, #entry-lines) .col-amount { width: 140px; }
+:is(#expense-lines, #entry-lines) .col-reference { width: 18%; }
+:is(#expense-lines, #entry-lines) .line-del-head, :is(#expense-lines, #entry-lines) .line-del-cell { width: 52px; text-align: center; }
+:is(#expense-lines, #entry-lines) .col-amount input { text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+:is(#expense-lines, #entry-lines) .col-amount input::-webkit-inner-spin-button, :is(#expense-lines, #entry-lines) .col-amount input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 /* Heading sits over the right-aligned figures, not over the box's left edge. */
-#expense-lines thead .col-amount { padding-right: 19px; text-align: right; }
+:is(#expense-lines, #entry-lines) thead .col-amount { padding-right: 19px; text-align: right; }
 /* Category: a text box with suggestions; the chevron opens the full list. */
 .category-combo { position: relative; }
 .category-combo .form-control { padding-right: 34px; }
@@ -885,47 +903,157 @@ button, .btn, a, summary, label, .side-link, .row-expand, .icon-btn, input, sele
 /* ---------- Home (the owner's landing page) ----------
    Quick-action tiles echo the sidebar's .nav-glyph tile, larger. The Journal tile
    carries the accent; tiles for pages that don't exist yet are disabled with a "Soon" pill. */
+/* Home uses a tighter shape than the rest of the app: 10px panels, 7px glyph tiles. */
 .home-first-title { margin-top: 0; }
-.home-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.home-action { position: relative; min-width: 0; min-height: 96px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--bezel), var(--shadow-soft); color: var(--ink); animation: rise-in .7s var(--ease) both; transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s var(--ease); }
-a.home-action:hover { transform: translateY(-2px); border-color: rgb(var(--accent-rgb) / 30%); box-shadow: var(--bezel), var(--shadow-lift); color: var(--ink); }
+.home-section .section-heading { margin: 22px 0 10px; }
+.home-section > .section-title { margin: 0 0 10px; }
+
+/* Quick actions: slim one-line chips, icon left of the label. */
+.home-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.home-action { position: relative; min-width: 0; min-height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); animation: rise-in .7s var(--ease) both; transition: background-color .25s var(--ease), border-color .25s var(--ease); }
+a.home-action:hover { border-color: rgb(var(--accent-rgb) / 35%); background: var(--row-hover); color: var(--ink); }
+a.home-action:active { transform: scale(.985); }
 a.home-action:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
-.home-action-glyph { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--accent-strong); font-size: 14px; transition: background-color .35s var(--ease), color .35s var(--ease), box-shadow .35s var(--ease); }
-a.home-action:hover .home-action-glyph { background: var(--accent-fill); box-shadow: 0 4px 10px -4px var(--fill-shadow); color: var(--on-accent); }
-.home-action-label { font-size: 13px; font-weight: 600; line-height: 1.3; }
-.home-action-accent { border-color: rgb(var(--accent-rgb) / 28%); background: var(--accent-soft); }
-.home-action-accent .home-action-glyph { background: var(--accent-fill); box-shadow: 0 4px 10px -4px var(--fill-shadow); color: var(--on-accent); }
+.home-action-glyph { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 7px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--accent-strong); font-size: 12px; transition: background-color .25s var(--ease), color .25s var(--ease); }
+a.home-action:hover .home-action-glyph { background: var(--accent-fill); box-shadow: none; color: var(--on-accent); }
+.home-action-label { min-width: 0; padding: 4px 0; font-size: 13px; font-weight: 600; line-height: 1.2; }
+.home-action-accent { border-color: rgb(var(--accent-rgb) / 30%); background: var(--accent-soft); }
+a.home-action-accent:hover { background: var(--accent-soft-hover); }
+.home-action-accent .home-action-glyph { background: var(--accent-fill); box-shadow: none; color: var(--on-accent); }
 .home-action.is-disabled { cursor: not-allowed; }
 .home-action.is-disabled .home-action-label { color: var(--muted); }
 .home-action-accent.is-disabled .home-action-label { color: var(--accent-strong); }
 .home-action:not(.home-action-accent).is-disabled .home-action-glyph { color: var(--muted); }
-.home-soon { position: absolute; top: 12px; right: 12px; min-height: 20px; padding: 2px 8px; font-size: 10.5px; }
+.home-soon { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); min-height: 18px; padding: 1px 7px; font-size: 10.5px; }
+
+/* Money today: one panel split into cells by hairlines, instead of five cards. */
+.home-money { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; animation: rise-in .7s var(--ease) both; }
+.home-money > .home-money-cell { min-width: 0; display: block; padding: 12px 16px; border-left: 1px solid var(--line); color: inherit; transition: background-color .25s var(--ease); }
+.home-money > .home-money-cell:first-child { border-left: 0; }
+.home-money > .home-money-cell:hover { background: var(--row-hover); color: inherit; }
+.home-money > .home-money-cell:focus-visible { outline: 0; box-shadow: inset var(--focus-ring); }
+.home-money .kpi-label { font-size: 12px; }
+.home-money .kpi-value { display: block; margin: 3px 0 1px; font-size: clamp(17px, 1.45vw, 20px); }
+.home-money .kpi-foot { font-size: 11.5px; line-height: 1.35; }
 
 /* Needs attention + recent activity: side by side when there is room. */
 .home-wrap { container-type: inline-size; }
 /* Same height with or without a "See all" pill, so the two panels line up. */
-.home-grid .section-heading { min-height: 30px; }
-.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.home-grid .section-heading { min-height: 28px; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 @container (max-width: 859.98px) { .home-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+.home-grid .dashboard-panel { border-radius: 10px; box-shadow: none; }
 .home-list { margin: 0; padding: 0; list-style: none; }
-.home-list > li { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 18px; border-bottom: 1px solid var(--line); transition: background-color .3s var(--ease); }
+.home-list > li { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 16px; border-bottom: 1px solid var(--line); transition: background-color .3s var(--ease); }
 .home-list > li:last-child { border-bottom: 0; }
 .home-list > li:hover { background: var(--row-hover); }
-.home-attn-glyph { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--neutral-bg); box-shadow: inset 0 0 0 1px var(--neutral-ring); color: var(--neutral-fg); font-size: 12.5px; }
+.home-list .panel-link { padding: 4px 10px; }
+.home-attn-glyph { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 7px; background: var(--neutral-bg); box-shadow: inset 0 0 0 1px var(--neutral-ring); color: var(--neutral-fg); font-size: 11.5px; }
 .home-attn-glyph.tone-bad { background: var(--bad-bg); box-shadow: inset 0 0 0 1px var(--bad-ring); color: var(--bad-fg); }
 .home-attn-glyph.tone-warn { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-ring); color: var(--warn-fg); }
 .home-attn-glyph.tone-info { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--info-ring); color: var(--info-fg); }
 .home-attn-text, .home-activity-text { min-width: 0; flex: 1; }
 .home-attn-text strong, .home-activity-text strong { display: block; color: var(--ink); font-size: 13px; font-weight: 600; }
-.home-attn-text small, .home-activity-text small, .home-activity-meta small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.home-attn-text small, .home-activity-text small, .home-activity-meta small { display: block; margin-top: 1px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .home-activity-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-activity-meta { flex: none; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .home-activity-meta small { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-.home-foot { display: flex; justify-content: flex-end; margin-top: 18px; }
+.home-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
 
-@media (max-width: 1199.98px) and (min-width: 992px) { .home-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 700px) {
-  .home-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .home-action { min-height: 88px; padding: 12px 13px; }
-  .home-list > li { padding: 10px 14px; }
+@media (max-width: 991.98px) {
+  .home-money { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .home-money > .home-money-cell { grid-column: span 2; border-top: 1px solid var(--line); }
+  .home-money > .home-money-cell:nth-child(-n+3) { border-top: 0; }
+  .home-money > .home-money-cell:nth-child(4) { border-left: 0; }
+  .home-money > .home-money-cell:nth-child(n+4) { grid-column: span 3; }
 }
+@media (max-width: 700px) {
+  .home-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .home-money { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-money > .home-money-cell, .home-money > .home-money-cell:nth-child(n+4) { grid-column: auto; border-left: 1px solid var(--line); border-top: 1px solid var(--line); padding: 10px 14px; }
+  .home-money > .home-money-cell:nth-child(odd) { border-left: 0; }
+  .home-money > .home-money-cell:nth-child(-n+2) { border-top: 0; }
+  .home-money > .home-money-cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .home-list > li { padding: 8px 12px; }
+}
+
+/* ---------- Journal (ledger) ---------- */
+.table-heading:has(> :nth-child(2)) { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.ledger-code { color: var(--faint); font-variant-numeric: tabular-nums; font-weight: 550; }
+a .ledger-code { color: inherit; opacity: .62; }
+/* Credits sit indented under the debits, the way journals are written by hand. */
+.ledger-credit-account { padding-left: 34px !important; }
+.acct-group-total { color: var(--ink); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table tr.is-muted td { color: var(--faint); }
+.text-loss { color: var(--bad-fg) !important; }
+
+.ledger-alert { display: flex; gap: 12px; margin-bottom: 20px; padding: 14px 18px; border-radius: var(--radius); background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-ring); color: var(--ink); font-size: 13px; }
+.ledger-alert-mark { flex: none; color: var(--warn-fg); font-size: 15px; line-height: 1.4; }
+.ledger-alert ul { margin: 6px 0 8px; padding-left: 18px; color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ledger-note { margin: 0 0 20px; color: var(--ink-2); font-size: 13px; }
+.ledger-note > i { margin-right: 6px; color: var(--faint); }
+
+/* Manual entry */
+.entry-templates { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.entry-template { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; transition: border-color .3s var(--ease), background-color .3s var(--ease), color .3s var(--ease); }
+.entry-template i { color: var(--faint); transition: color .3s var(--ease); }
+.entry-template:hover { border-color: rgb(var(--accent-rgb) / 35%); color: var(--ink); }
+.entry-template.active { border-color: transparent; background: var(--accent-fill); color: var(--on-accent); }
+.entry-template.active i { color: var(--on-accent); }
+.entry-template:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+.entry-template-help { display: flex; gap: 8px; margin: 0 0 14px; color: var(--ink-2); font-size: 13px; }
+.entry-template-help i { margin-top: 3px; color: var(--accent-strong); }
+#entry-lines .col-account { width: 34%; }
+.entry-balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 18px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.entry-balance strong { margin-left: 6px; color: var(--ink); font-size: 14px; font-weight: 650; }
+.entry-balance-state { padding: 3px 10px; border-radius: 999px; background: var(--neutral-bg); box-shadow: inset 0 0 0 1px var(--neutral-ring); color: var(--neutral-fg); font-size: 11.5px; font-weight: 600; }
+.entry-balance.is-balanced .entry-balance-state { background: var(--ok-bg); box-shadow: inset 0 0 0 1px var(--ok-ring); color: var(--ok-fg); }
+.entry-balance.is-off .entry-balance-state { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-ring); color: var(--warn-fg); }
+#save-entry:disabled { cursor: not-allowed; }
+
+/* Statements */
+.statement-tabs { margin-bottom: 16px; }
+.statement-tabs a { padding: 6px 14px; }
+.statement-filter .filter-form { flex-wrap: wrap; padding-top: 16px; }
+.filter-actions .btn { white-space: nowrap; }
+.journal-filter .filter-form { flex-wrap: wrap; }
+/* Share the row only while the form is a row; once it stacks (700px and below)
+   a flex-basis would turn into 160px of height. */
+@media (min-width: 701px) { .journal-filter .filter-field { flex: 1 1 160px; } }
+/* Quick dates: their own row under the date fields, starting at the left edge. */
+.statement-presets { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
+.statement-presets-label { margin-right: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.statement-preset { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.statement-preset:hover { border-color: rgb(var(--accent-rgb) / 35%); color: var(--ink); }
+.statement-preset.active { border-color: transparent; background: var(--accent-soft); color: var(--accent-strong); }
+.stmt-table td, .stmt-table th { font-variant-numeric: tabular-nums; }
+.stmt-table tbody td, .stmt-table tbody th, .data-table tfoot td, .data-table tfoot th { height: 44px; padding: 8px 12px; vertical-align: middle; }
+.stmt-table .stmt-section th { padding-top: 18px; background: transparent; color: var(--faint); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.stmt-table .stmt-indent { padding-left: 30px; }
+.stmt-table .stmt-indent a { color: var(--ink); }
+.stmt-table .stmt-indent a:hover { color: var(--accent-strong); }
+.stmt-table .stmt-total th, .stmt-table .stmt-total td { border-top: 1px solid var(--line); color: var(--ink); font-weight: 650; }
+.stmt-table .stmt-grand th, .stmt-table .stmt-grand td { border-top: 2px solid var(--ink); background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 700; }
+.stmt-table .stmt-prev { color: var(--muted); }
+.ledger-lines tfoot .stmt-total th, .ledger-lines tfoot .stmt-total td { border-top: 2px solid var(--line); color: var(--ink); font-weight: 650; }
+.statement-foot { margin: 14px 2px 0; color: var(--faint); font-size: 12px; }
+
+/* Journal panel on documents; money tiles on Home */
+.journal-panel { margin-top: 20px; }
+.journal-panel tr.journal-panel-break td { border-top: 2px solid var(--line); }
+a.kpi-card.kpi-link { display: block; color: inherit; transition: transform .3s var(--ease), border-color .3s var(--ease), box-shadow .3s var(--ease); }
+a.kpi-card.kpi-link:hover { transform: translateY(-2px); border-color: rgb(var(--accent-rgb) / 30%); box-shadow: var(--bezel), var(--shadow-lift); }
+a.kpi-card.kpi-link:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+
+@media (max-width: 700px) {
+  .statement-presets { flex: none; }
+  .ledger-credit-account { padding-left: 22px !important; }
+}
+
+/* Printing a statement: just the statement. */
+@media print {
+  .app-sidebar, .topbar, .statement-tabs, .statement-filter, .page-actions, .skip-link, .page-back, .page-back-top { display: none !important; }
+  .app-main { margin: 0 !important; padding: 0 !important; }
+  .table-panel, .summary-card { box-shadow: none !important; animation: none !important; }
+}
+.ledger-sub { display: block; margin-top: 2px; color: var(--faint); font-size: 12px; font-weight: 450; }

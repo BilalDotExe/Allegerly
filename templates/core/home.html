@@ -7,7 +7,7 @@
 </div>
 
 {# ---------- Quick actions ---------- #}
-<section aria-labelledby="home-actions-title">
+<section class="home-section" aria-labelledby="home-actions-title">
   <h2 class="section-title home-first-title" id="home-actions-title">Quick actions</h2>
   <div class="home-actions">
     <a class="home-action" href="{% url 'invoices:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-file-invoice-dollar"></i></span><span class="home-action-label">New invoice</span></a>
@@ -19,20 +19,31 @@
     <a class="home-action" href="{% url 'production:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-flask"></i></span><span class="home-action-label">Production batch</span></a>
     <a class="home-action" href="{% url 'returns:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-rotate-left"></i></span><span class="home-action-label">Log return</span></a>
     <a class="home-action" href="{% url 'damages:create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="home-action-label">Log damage</span></a>
-    {# TODO: the ledger app isn't built yet. When it is, turn these two into <a> links: #}
-    {#   Journal           -> url name 'ledger:journal'      #}
-    {#   New journal entry -> url name 'ledger:entry_create' #}
-    <span class="home-action home-action-accent is-disabled" aria-disabled="true"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-book"></i></span><span class="home-action-label">Journal</span><span class="status-pill home-soon">Soon</span></span>
-    <span class="home-action is-disabled" aria-disabled="true"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-pen-to-square"></i></span><span class="home-action-label">New journal entry</span><span class="status-pill home-soon">Soon</span></span>
+    <a class="home-action home-action-accent" href="{% url 'ledger:journal' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-book"></i></span><span class="home-action-label">Journal</span></a>
+    <a class="home-action" href="{% url 'ledger:entry_create' %}"><span class="home-action-glyph" aria-hidden="true"><i class="fa-solid fa-pen-to-square"></i></span><span class="home-action-label">New journal entry</span></a>
   </div>
 </section>
 
-{# TODO money snapshot from ledger (Cash, Bank, Owed to you, You owe, Stock value) #}
+{# ---------- Money snapshot (from the journal) ---------- #}
+{% if money_tiles %}{% load money_filters %}
+<section class="home-section" aria-labelledby="home-money-title">
+  <div class="section-heading"><h2 class="section-title" id="home-money-title">Money today</h2><a class="panel-link" href="{% url 'ledger:balance_sheet' %}">Balance sheet <span aria-hidden="true">→</span></a></div>
+  <div class="home-money">
+    {% for t in money_tiles %}
+    <a class="home-money-cell" href="{{ t.href }}">
+      <span class="kpi-label">{{ t.label }}</span>
+      <strong class="kpi-value{% if t.value < 0 %} text-loss{% endif %}">{{ t.value|usd }}</strong>
+      <span class="kpi-foot">{{ t.foot }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <div class="home-wrap">
 <div class="home-grid">
   {# ---------- Needs attention ---------- #}
-  <section aria-labelledby="home-attention-title">
+  <section class="home-section" aria-labelledby="home-attention-title">
     <div class="section-heading"><h2 class="section-title" id="home-attention-title">Needs attention</h2></div>
     <div class="dashboard-panel">
       {% if attention_rows %}
@@ -52,7 +63,7 @@
   </section>
 
   {# ---------- Recent activity ---------- #}
-  <section aria-labelledby="home-activity-title">
+  <section class="home-section" aria-labelledby="home-activity-title">
     <div class="section-heading">
       <h2 class="section-title" id="home-activity-title">Recent activity</h2>
       <a class="panel-link" href="{% url 'audit:list' %}">See all <span aria-hidden="true">→</span></a>

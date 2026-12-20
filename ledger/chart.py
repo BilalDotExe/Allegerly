@@ -9,6 +9,7 @@ SYSTEM_ACCOUNTS = [
     ('ap', '2000', 'Accounts payable', 'liability'),
     ('sales_tax', '2100', 'Sales tax payable', 'liability'),
     ('customer_credits', '2200', 'Customer credits', 'liability'),
+    ('loans', '2300', 'Loans', 'liability'),
     ('capital', '3000', "Owner's capital", 'equity'),
     ('drawings', '3100', "Owner's drawings", 'equity'),
     ('opening_equity', '3900', 'Opening balance equity', 'equity'),
@@ -23,6 +24,30 @@ SYSTEM_ACCOUNTS = [
     ('inventory_adjustments', '5300', 'Inventory adjustments', 'expense'),
     ('other_expenses', '6900', 'Other expenses', 'expense'),
 ]
+
+# Plain-English one-liners shown on the Accounts page when an account has no
+# description of its own. Keyed like SYSTEM_ACCOUNTS.
+SYSTEM_DESCRIPTIONS = {
+    'cash': 'Notes and coins on hand',
+    'bank': 'Money in the business bank account',
+    'ar': 'What customers still owe on invoices',
+    'inventory': 'The cost of soap and materials in stock',
+    'ap': 'What the business still owes suppliers',
+    'sales_tax': 'Sales tax collected, not yet paid over',
+    'customer_credits': 'Credit owed back to customers, for example after a return',
+    'loans': 'Money borrowed that still has to be paid back',
+    'capital': 'Money the owner has put into the business',
+    'drawings': 'Money the owner has taken out for personal use',
+    'opening_equity': 'Balances brought in when the books were started',
+    'sales': 'Money earned from selling soap',
+    'sales_returns': 'Refunds and credits for returned goods (reduces income)',
+    'cogs': 'What the soap that was sold cost to make or buy',
+    'materials': 'Materials and supplies used up',
+    'production_absorbed': "Offsets the value of soap made, so making stock isn't a cost",
+    'stock_losses': 'Stock lost to damage or expiry',
+    'inventory_adjustments': 'Stock count corrections',
+    'other_expenses': "Expenses that don't fit another account",
+}
 
 # Expense category accounts get codes 6010, 6020, ... below Other expenses (6900).
 _CATEGORY_CODE_FIRST = 6010

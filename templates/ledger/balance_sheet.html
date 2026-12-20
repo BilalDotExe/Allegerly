@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load money_filters static %}
+{% block title %}Balance sheet | Alledgerly{% endblock %}
+{% block content %}
+{% include "ledger/_statement_head.html" with title="Balance sheet" subtitle="What the business owns, what it owes, and what is left for the owner, on one day." single_date=True %}
+{% with r=report %}
+<div class="summary-strip">
+  <div class="summary-card"><span>Assets</span><strong>{{ r.total_assets|usd }}</strong></div>
+  <div class="summary-card"><span>Liabilities</span><strong>{{ r.total_liabilities|usd }}</strong></div>
+  <div class="summary-card"><span>Owner's equity</span><strong>{{ r.total_equity|usd }}</strong></div>
+</div>
+<section class="table-panel statement" aria-label="Balance sheet">
+  <div class="table-heading"><div><h2>On {{ r.as_of|date:"M j, Y" }}</h2><p>{% if r.balances %}Assets equal liabilities plus equity.{% else %}Out of balance: see the trial balance.{% endif %}</p></div>
+    {% if r.balances %}<span class="status-pill status-pill-paid">Balanced</span>{% else %}<span class="status-pill status-pill-voided">Out of balance</span>{% endif %}</div>
+  <div class="table-responsive"><table class="table data-table stmt-table">
+    <thead><tr><th scope="col">Line</th><th scope="col" class="text-end">Amount</th></tr></thead>
+    <tbody>
+      {% include "ledger/_stmt_section.html" with heading="Assets" rows=r.assets total=r.total_assets %}
+      {% include "ledger/_stmt_section.html" with heading="Liabilities" rows=r.liabilities total=r.total_liabilities %}
+      <tr class="stmt-section"><th scope="rowgroup" colspan="2">Equity</th></tr>
+      {% for row in r.equity %}<tr><td class="stmt-indent"><a href="{% url 'ledger:account_ledger' row.account.pk %}"><span class="ledger-code">{{ row.account.code }}</span> {{ row.account.name }}</a></td><td class="text-end cell-money">{{ row.amount|usd }}</td></tr>{% endfor %}
+      <tr><td class="stmt-indent">Profit to date <small class="text-secondary">(income less expenses, all time)</small></td><td class="text-end cell-money">{{ r.profit|usd }}</td></tr>
+      <tr class="stmt-total"><th scope="row">Total equity</th><td class="text-end">{{ r.total_equity|usd }}</td></tr>
+      <tr class="stmt-grand"><th scope="row">Liabilities + equity</th><td class="text-end">{{ r.total_liabilities_equity|usd }}</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<p class="statement-foot">A negative Accounts receivable means customers paid on invoices that were later voided, so that money is owed back to them.</p>
+{% endwith %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/print-button.js' %}"></script><script src="{% static 'js/statement-tabs.js' %}"></script>{% endblock %}

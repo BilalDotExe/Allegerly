@@ -71,5 +71,6 @@
   </table></div>
 </section>
 
+{% load ledger_tags %}{% journal_panel invoice %}
 <a href="{% url 'invoices:list' %}" class="page-back">← Back to Invoices</a>
 {% endblock %}
