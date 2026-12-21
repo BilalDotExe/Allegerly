@@ -1,8 +1,8 @@
 {% load static %}
 <aside class="app-sidebar d-none d-lg-flex">
   <div class="sidebar-head">
-    {# One crumb just repeats the active nav item below it, so it only shows on deeper pages. #}
-    {% if breadcrumbs|length > 1 %}{% include "partials/_breadcrumbs.html" %}{% endif %}
+    {# Always shown, so every page says where it is; Home and Dashboard are a single crumb. #}
+    {% include "partials/_breadcrumbs.html" %}
     <button type="button" class="sidebar-toggle" data-sidebar-toggle aria-expanded="true" aria-label="Collapse sidebar">
       <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
     </button>

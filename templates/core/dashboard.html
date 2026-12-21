@@ -72,7 +72,7 @@
 <div class="chart-grid">
   <section class="dashboard-panel chart-wide">
     <div class="panel-heading"><div><h2>Sales</h2><p>Invoiced · {{ range_months }} mo</p></div></div>
-    <div class="chart-body">{% include "partials/_column_chart.html" with chart=sales_chart empty_title="No sales yet" empty_text="Issued invoices will be charted here." %}</div>
+    <div class="chart-body">{% include "partials/_column_chart.html" with chart=sales_chart line=True empty_title="No sales yet" empty_text="Issued invoices will be charted here." %}</div>
   </section>
   <section class="dashboard-panel chart-wide">
     <div class="panel-heading"><div><h2>Cash flow</h2><p>{{ range_months }} mo</p></div></div>

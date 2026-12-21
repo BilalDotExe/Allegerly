@@ -119,7 +119,9 @@ def build_navigation(request, employee):
             breadcrumbs = [{"label": "Account", "href": None}] + [
                 {"label": label, "href": reverse(name) if name else None} for label, name in ACCOUNT_PAGES[url_name]]
         elif url_name == "analytics" and not namespace:
-            breadcrumbs = [{"label": "Analytics", "href": None}]
+            # Analytics is owner-only, so it always sits under the owner's Home.
+            breadcrumbs = [{"label": "Home", "href": reverse("dashboard")},
+                           {"label": "Analytics", "href": None}]
         else:
             # The owner's "/" is their Home page; everyone else's is the Dashboard.
             breadcrumbs = [{"label": "Home" if user.is_superuser else "Dashboard", "href": None}]

@@ -20,7 +20,9 @@
   .page-heading h1 { font-size: 23px; }
   .page-subtitle, .dashboard-heading .page-subtitle { font-size: 13.5px; }
   .page-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
-  .page-actions > .btn:only-child { grid-column: 1 / -1; }
+  /* Two buttons per row; a lone or odd last button takes the whole row. */
+  .page-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .page-actions > form > .btn { width: 100%; }
   .app-primary-button, .export-button, main .btn { min-height: 38px; padding-top: 0; padding-bottom: 0; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
   .data-table .btn-sm { min-height: 34px; padding: 0 16px; font-size: 12.5px; }
 
@@ -64,7 +66,7 @@
   .data-table, .data-table tbody, .app-table, .app-table tbody { display: block; width: 100%; }
   .data-table thead, .app-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .data-table > tbody { padding: 10px; display: grid; gap: 10px; }
-  .data-table > tbody > tr { display: block; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-soft); overflow: hidden; }
+  .data-table > tbody > tr { display: block; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-soft); overflow: hidden; }
   .data-table > tbody > tr > td { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; height: auto; min-height: 38px; padding: 7px 14px !important; border: 0; border-bottom: 1px solid var(--line); font-size: 13px; text-align: right; background: transparent !important; }
   .data-table > tbody > tr > td:last-child { border-bottom: 0; }
   .data-table > tbody > tr:last-child > td:not(:last-child) { border-bottom: 1px solid var(--line); }
@@ -140,7 +142,7 @@
 
   /* compact dashboard tables (2-up label/value grid) */
   .app-table > tbody { padding: 10px 12px; display: grid; gap: 10px; }
-  .app-table > tbody > tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .app-table > tbody > tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
   .app-table > tbody > tr > td { display: block; padding: 0 !important; border: 0; font-size: 13px; background: transparent !important; min-width: 0; overflow-wrap: anywhere; }
   .app-table > tbody > tr > td::before { content: attr(data-label); display: block; margin-bottom: 1px; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
   .app-table > tbody > tr > td[colspan] { grid-column: 1 / -1; }
@@ -156,7 +158,7 @@
   /* invoice form: line items as stacked cards, action buttons side by side */
   #invoice-lines, #invoice-lines tbody, #po-lines, #po-lines tbody { display: block; width: 100%; background: transparent !important; }
   #invoice-lines thead, #po-lines thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  #invoice-lines tr.line-row, #po-lines tr.line-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  #invoice-lines tr.line-row, #po-lines tr.line-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
   #invoice-lines tr.line-row > td, #po-lines tr.line-row > td { display: block; padding: 0; border: 0; background: transparent; }
   #invoice-lines tr.line-row > td::before, #po-lines tr.line-row > td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--faint); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
   #invoice-lines tr.line-row > td:first-of-type, #po-lines tr.line-row > td:first-of-type { grid-column: 1 / -1; }
@@ -171,7 +173,7 @@
   /* expense form: each line is a card; "Line 1" and the remove button share the top row */
   :is(#expense-lines, #entry-lines), :is(#expense-lines, #entry-lines) tbody { display: block; width: 100%; background: transparent !important; }
   :is(#expense-lines, #entry-lines) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  :is(#expense-lines, #entry-lines) tr.line-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 12px; padding: 10px 12px 14px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  :is(#expense-lines, #entry-lines) tr.line-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 12px; padding: 10px 12px 14px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
   :is(#expense-lines, #entry-lines) tr.line-row[hidden] { display: none; }
   :is(#expense-lines, #entry-lines) tr.line-row > td { display: block; width: auto; padding: 0; border: 0; background: transparent; }
   :is(#expense-lines, #entry-lines) tr.line-row > td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--faint); font-size: 12px; font-weight: 600; }
@@ -204,7 +206,7 @@
   .account-chevron { display: none; }
   .account-trigger { padding-right: 3px; }
   .topbar-brand .brand-mark { display: none; }
-  .page-actions, .filter-actions { grid-template-columns: 1fr; }
+  .filter-actions { grid-template-columns: 1fr; }   /* heading buttons stay two per row */
   .kpi-value { font-size: 17px; }
   .page-heading h1 { font-size: 22px; }
 }

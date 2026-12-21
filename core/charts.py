@@ -100,9 +100,17 @@ def column_chart(months, series, stacked=False, today=None):
             "current": is_current,
             "flip": i >= len(months) / 2,  # tooltip opens to the left on the right half
         })
+    # Line charts plot the first series through the middle of each month's column.
+    # Coordinates are 0-100 in both directions (the SVG stretches to fit the plot).
+    first = [col["bars"][0]["pct"] for col in cols] if series else []
+    points = [(round((i + 0.5) * 100 / len(first), 2), round(100 - pct, 2)) for i, pct in enumerate(first)]
+    line_points = " ".join(f"{x},{y}" for x, y in points)
+    area_points = f"{points[0][0]},100 {line_points} {points[-1][0]},100" if points else ""
     return {
         "cols": cols,
         "ticks": ticks,
+        "line_points": line_points,
+        "area_points": area_points,
         "stacked": stacked,
         "legend": [{"label": s["label"], "tone": s["tone"]} for s in series],
         "has_data": any(t > 0 for t in totals),
@@ -121,7 +129,7 @@ def rank_bars(rows):
             **r,
             "pct": max(_pct(r["value"], float(top)), 2 if r["value"] > 0 else 0),
             "display": fmt_money(r["value"]),
-            "tone": r.get("tone", "accent"),
+            "tone": r.get("tone", "brand"),
         })
     return out
 

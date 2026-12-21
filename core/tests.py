@@ -367,7 +367,10 @@ class OwnerHomeTests(TestCase):
 
     def test_breadcrumbs(self):
         self.assertEqual(self._get(self.owner, 'dashboard').context['breadcrumbs'][0]['label'], 'Home')
-        self.assertEqual(self._get(self.owner, 'analytics').context['breadcrumbs'][0]['label'], 'Analytics')
+        self.assertEqual(self._get(self.owner, 'analytics').context['breadcrumbs'],
+                         [{'label': 'Home', 'href': reverse('dashboard')}, {'label': 'Analytics', 'href': None}])
+        # Even a single crumb is rendered in the sidebar.
+        self.assertContains(self._get(self.owner, 'dashboard'), '<span aria-current="page">Home</span>')
         self.assertEqual(self._get(self.admin_user, 'dashboard').context['breadcrumbs'][0]['label'], 'Dashboard')
 
     def test_home_all_caught_up_when_nothing_to_do(self):

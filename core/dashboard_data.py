@@ -89,8 +89,8 @@ def _same_point_last_month(today):
 
 
 # Expenses are one entity, so every category is a shade of the expense hue (the same
-# orange as in Cash flow): full, deeper, lighter. The rest share "Other" in grey.
-EXPENSE_TONES = ("warn2", "warn2-deep", "warn2-soft")
+# red as in Cash flow): full, deeper, lighter. The rest share "Other" in grey.
+EXPENSE_TONES = ("bad", "bad-deep", "bad-soft")
 
 
 def _expense_series(rows):
@@ -277,9 +277,9 @@ def build_dashboard(range_months=6, today=None):
             today=today),
         "cash_chart": column_chart(
             months,
-            [{"key": "in", "label": "Money in", "tone": "accent", "values": money_in},
+            [{"key": "in", "label": "Money in", "tone": "ok", "values": money_in},
              {"key": "out", "label": "Refunds out", "tone": "warn", "values": money_out},
-             {"key": "exp", "label": "Expenses", "tone": "warn2", "values": expenses}],
+             {"key": "exp", "label": "Expenses", "tone": "bad", "values": expenses}],
             today=today),
         "expense_chart": column_chart(months, _expense_series(expense_rows), stacked=True, today=today),
         "loss_chart": column_chart(
@@ -287,7 +287,7 @@ def build_dashboard(range_months=6, today=None):
             # Side-by-side bars like Cash flow, one plain palette tone per kind of loss.
             [{"key": "dmg", "label": "Damaged", "tone": "bad", "values": damage},
              {"key": "exp", "label": "Expired", "tone": "warn", "values": expiry},
-             {"key": "ret", "label": "Returned", "tone": "info", "values": returns}],
+             {"key": "ret", "label": "Returned", "tone": "violet", "values": returns}],
             today=today),
         # Ageing only adds something when the balance is split across buckets;
         # with one bucket the table's "days overdue" already says it.
