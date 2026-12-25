@@ -4,7 +4,7 @@ from django.db import models
 class CompanyProfile(models.Model):
     """Single-row table holding the business details printed on invoices."""
 
-    name = models.CharField('Company name', max_length=200, default='Allegderly')
+    name = models.CharField('Company name', max_length=200, default='OmniLedger')
     address_line1 = models.CharField('Address line 1', max_length=200, blank=True)
     address_line2 = models.CharField('Address line 2', max_length=200, blank=True)
     city = models.CharField(max_length=100, blank=True)

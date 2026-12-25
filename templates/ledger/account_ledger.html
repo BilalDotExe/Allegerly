@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}{{ account.code }} {{ account.name }} | Alledgerly{% endblock %}
+{% block title %}{{ account.code }} {{ account.name }}{% endblock %}
 {% block content %}
 <a class="page-back page-back-top" href="{% url 'ledger:accounts' %}">← Back to Accounts</a>
 <div class="page-heading detail-heading">

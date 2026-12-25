@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Expenses | Alledgerly{% endblock %}
+{% block title %}Expenses{% endblock %}
 {% block content %}
 {% url 'expenses:create' as add_url %}{% include "partials/_page_heading.html" with title="Expenses" subtitle="What the business spends money on, month by month." add_url=add_url add_label="New Expense" export_query=export_query %}
 {% url 'expenses:list' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url filter_title="Find expenses" %}

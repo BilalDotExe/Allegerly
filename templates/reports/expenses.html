@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Expenses Report | Alledgerly{% endblock %}
+{% block title %}Expenses Report{% endblock %}
 {% block content %}
 {% include "partials/_page_heading.html" with title="Expenses Report" subtitle="Everything spent, from the first expense up to today unless you narrow the dates." export_query=export_query %}
 {% url 'reports:expenses' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url %}

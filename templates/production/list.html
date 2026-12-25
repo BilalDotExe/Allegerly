@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Production Batches | Alledgerly{% endblock %}
+{% block title %}Production Batches{% endblock %}
 {% block content %}
 {% url 'production:create' as add_url %}{% include "partials/_page_heading.html" with title="Production Batches" subtitle="Batches produced and their expiry dates." add_url=add_url add_label="Add Production Batch" %}
 <section class="table-panel" aria-label="All batches">

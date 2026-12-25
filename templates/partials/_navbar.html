@@ -1,8 +1,8 @@
 <header class="topbar{% if request.business %} has-business{% endif %}">
   <button class="mobile-menu btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNavigation" aria-controls="mobileNavigation" aria-label="Open navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
   <a class="topbar-brand" href="{% url 'dashboard' %}">
-    <span class="brand-mark" aria-hidden="true">A</span>
-    <span class="brand-wordmark">Alledgerly</span>
+    <span class="brand-mark" aria-hidden="true">O</span>
+    <span class="brand-wordmark">OmniLedger</span>
   </a>
   {% if request.business %}<span class="topbar-business" title="Current business">{{ request.business.name }}</span>{% endif %}
   <div class="topbar-right">

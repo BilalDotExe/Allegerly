@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Returns Report | Alledgerly{% endblock %}
+{% block title %}Returns Report{% endblock %}
 {% block content %}
 {% include "partials/_page_heading.html" with title="Returns Report" subtitle="Returned quantities and individual returns." %}
 {% url 'reports:returns' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url %}

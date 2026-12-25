@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load phone_filters money_filters %}
-{% block title %}Customers | Alledgerly{% endblock %}
+{% block title %}Customers{% endblock %}
 {% block content %}
 {% url 'customers:create' as add_url %}{% include "partials/_page_heading.html" with title="Customers" subtitle="Manage customer details and outstanding balances." add_url=add_url add_label="Add Customer" %}
 <section class="table-panel" aria-label="All customers">

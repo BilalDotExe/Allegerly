@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters static %}
-{% block title %}Profit & loss | Alledgerly{% endblock %}
+{% block title %}Profit & loss{% endblock %}
 {% block content %}
 {% include "ledger/_statement_head.html" with title="Profit & loss" subtitle="Did the business make money? Income, less what the goods sold cost, less expenses." %}
 {% with r=report %}

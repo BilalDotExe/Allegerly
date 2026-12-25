@@ -17,7 +17,7 @@ from .models import Business
 from .services import _adopt_users, create_business, default_suffix
 
 PASSWORD = "Correct-Horse-91"
-TMP_DIR = tempfile.mkdtemp(prefix="allegderly-businesses-")
+TMP_DIR = tempfile.mkdtemp(prefix="omniledger-businesses-")
 BUSINESS_ALIASES = frozenset({"business_acme", "business_bolt"})
 LOGIN_ERROR = "Username or password is incorrect."
 

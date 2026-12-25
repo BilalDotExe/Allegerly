@@ -12,6 +12,6 @@ urlpatterns = [
     path('employees/<int:pk>/reset-password/', views.employee_reset_password, name='employee_reset_password'),
     path('employees/<int:pk>/toggle-active/', views.employee_toggle_active, name='employee_toggle_active'),
     path('employees/<int:pk>/delete/', views.employee_delete, name='employee_delete'),
-    path('login/', views.AllegderlyLoginView.as_view(), name='login'),
-    path('logout/', views.AllegderlyLogoutView.as_view(), name='logout'),
+    path('login/', views.OmniLedgerLoginView.as_view(), name='login'),
+    path('logout/', views.OmniLedgerLogoutView.as_view(), name='logout'),
 ]

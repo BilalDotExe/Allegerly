@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Outstanding Invoices | Alledgerly{% endblock %}
+{% block title %}Outstanding Invoices{% endblock %}
 {% block content %}
 {% include "partials/_page_heading.html" with title="Outstanding Invoices" subtitle="Unpaid invoices and how overdue they are." %}
 {% url 'reports:outstanding' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url %}

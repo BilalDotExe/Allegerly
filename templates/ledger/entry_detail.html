@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}{{ entry.number }} | Alledgerly{% endblock %}
+{% block title %}{{ entry.number }}{% endblock %}
 {% block content %}
 <a class="page-back page-back-top" href="{% url 'ledger:journal' %}">← Back to Journal</a>
 <div class="page-heading detail-heading">

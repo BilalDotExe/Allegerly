@@ -25,7 +25,7 @@ ALLOWED_HOSTS = [
 ]
 
 INSTALLED_APPS = [
-    'allegderly.apps.AllegderlyAdminConfig',
+    'omniledger.apps.OmniLedgerAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -53,6 +53,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'businesses.middleware.BusinessMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -62,7 +63,7 @@ MIDDLEWARE = [
     'core.middleware.ViewOnlyWriteGuard',
 ]
 
-ROOT_URLCONF = 'allegderly.urls'
+ROOT_URLCONF = 'omniledger.urls'
 
 TEMPLATES = [
     {
@@ -81,14 +82,19 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'allegderly.wsgi.application'
+WSGI_APPLICATION = 'omniledger.wsgi.application'
 
+# 'default' is the control database: the list of businesses, login sessions
+# and lockouts. Each business's own data lives in BUSINESS_DB_DIR/<code>.sqlite3
+# and is connected on demand (see businesses/db.py).
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': BASE_DIR / 'control.sqlite3',
     }
 }
+DATABASE_ROUTERS = ['businesses.router.BusinessRouter']
+BUSINESS_DB_DIR = BASE_DIR / 'business_dbs'
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -175,7 +181,7 @@ LOGGING = {
     'handlers': {
         'file': {
             'class': 'logging.handlers.RotatingFileHandler',
-            'filename': LOGS_DIR / 'allegderly.log',
+            'filename': LOGS_DIR / 'omniledger.log',
             'maxBytes': 5 * 1024 * 1024,  # 5 MB
             'backupCount': 5,
             'formatter': 'verbose',

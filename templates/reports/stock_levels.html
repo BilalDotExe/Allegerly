@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Stock Levels | Alledgerly{% endblock %}
+{% block title %}Stock Levels{% endblock %}
 {% block content %}
 {% include "partials/_page_heading.html" with title="Stock Levels" subtitle="Current stock against reorder levels." %}
 {% url 'reports:stock' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url %}

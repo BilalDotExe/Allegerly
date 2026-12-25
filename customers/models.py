@@ -137,19 +137,6 @@ class Customer(models.Model):
     def outstanding_balance(self):
         return money(self.total_billed() - self.total_paid() - self.credits_applied())
 
-    def credit_balance(self):
-        """Unapplied remainder of credit notes that have not been refunded."""
-        from invoices.models import CreditNote
-
-        return self._money_sum(
-            CreditNote.objects.filter(
-                customer=self,
-                is_refunded=False,
-            ).filter(
-                remaining_amount__gt=0,
-            ).aggregate(total=Coalesce(Sum('remaining_amount'), _ZERO))
-        )
-
     def delete(self, *args, **kwargs):
         # History stays in the ledger; deactivate instead.
         if self.invoices.exists() or self.credit_notes.exists():

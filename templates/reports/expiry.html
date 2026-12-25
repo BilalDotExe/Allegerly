@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Expiry Report | Alledgerly{% endblock %}
+{% block title %}Expiry Report{% endblock %}
 {% block content %}
 {% include "partials/_page_heading.html" with title="Expiry Report" subtitle="Expiry write-offs for the selected dates." %}
 {% url 'reports:expiry' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url %}
