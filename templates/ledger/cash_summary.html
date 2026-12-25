@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load money_filters static %}
+{% block title %}Cash summary | Alledgerly{% endblock %}
+{% block content %}
+{% include "ledger/_statement_head.html" with title="Cash summary" subtitle="Where the money in cash and the bank came from, and where it went." %}
+{% with r=report %}
+<div class="summary-strip">
+  {% for a in r.accounts %}<div class="summary-card"><span>{{ a.account.name }} on {{ r.end|date:"M j" }}</span><strong>{{ a.closing|usd }}</strong></div>{% endfor %}
+  <div class="summary-card"><span>Net change</span><strong>{{ r.closing|sub:r.opening|usd }}</strong></div>
+</div>
+<section class="table-panel statement" aria-label="Cash summary">
+  <div class="table-heading"><div><h2>{{ r.start|date:"M j, Y" }} to {{ r.end|date:"M j, Y" }}</h2><p>Cash and Bank together</p></div></div>
+  <div class="table-responsive"><table class="table data-table stmt-table">
+    <thead><tr><th scope="col">Line</th><th scope="col" class="text-end">Amount</th></tr></thead>
+    <tbody>
+      <tr class="stmt-total"><th scope="row">Opening balance</th><td class="text-end">{{ r.opening|usd }}</td></tr>
+      <tr class="stmt-section"><th scope="rowgroup" colspan="2">Money in</th></tr>
+      {% for row in r.rows_in %}<tr><td class="stmt-indent">{{ row.label }}</td><td class="text-end cell-money">{{ row.amount|usd }}</td></tr>{% empty %}<tr><td class="stmt-indent text-secondary" colspan="2">Nothing came in</td></tr>{% endfor %}
+      <tr class="stmt-total"><th scope="row">Total in</th><td class="text-end">{{ r.total_in|usd }}</td></tr>
+      <tr class="stmt-section"><th scope="rowgroup" colspan="2">Money out</th></tr>
+      {% for row in r.rows_out %}<tr><td class="stmt-indent">{{ row.label }}</td><td class="text-end cell-money">{{ row.amount|usd }}</td></tr>{% empty %}<tr><td class="stmt-indent text-secondary" colspan="2">Nothing went out</td></tr>{% endfor %}
+      <tr class="stmt-total"><th scope="row">Total out</th><td class="text-end">{{ r.total_out|usd }}</td></tr>
+      <tr class="stmt-grand"><th scope="row">Closing balance</th><td class="text-end">{{ r.closing|usd }}</td></tr>
+    </tbody>
+  </table></div>
+</section>
+{% endwith %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/print-button.js' %}"></script><script src="{% static 'js/statement-tabs.js' %}"></script>{% endblock %}

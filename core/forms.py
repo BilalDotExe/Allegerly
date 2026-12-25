@@ -107,12 +107,10 @@ class TableRowFormMixin:
 
 
 class OptionalWithDefaultMixin:
-    """Lets the fields named in `optional_with_default` be submitted blank, in
-    which case the model field's own default is stored.
+    """Fields named in `optional_with_default` may be left empty.
 
-    Without this, a formset row whose only real content is a description would
-    be rejected for a missing amount, or would have to show a pre-filled 0.00
-    that staff then have to clear.
+    An empty field then takes the model's default instead of raising "This
+    field is required", so staff only have to fill in what they actually know.
     """
 
     optional_with_default = ()
@@ -125,7 +123,8 @@ class OptionalWithDefaultMixin:
     def clean(self):
         cleaned = super().clean()
         for name in self.optional_with_default:
-            if cleaned.get(name) in (None, ""):
+            field = self.fields[name]
+            if name in cleaned and cleaned[name] in field.empty_values:
                 cleaned[name] = self._meta.model._meta.get_field(name).get_default()
         return cleaned
 
@@ -175,10 +174,26 @@ class EmployeeCreateForm(BootstrapForm):
         help_text="Leave blank, or click Generate, for a random 8-character password.",
     )
 
+    def __init__(self, *args, suffix="", **kwargs):
+        # The business's fixed suffix, shown beside the field and always appended.
+        self.suffix = suffix
+        super().__init__(*args, **kwargs)
+        if suffix:
+            self.fields["username"].help_text = (
+                f"What they'll type to sign in is this followed by @{suffix} — no spaces."
+            )
+            self.fields["username"].widget.attrs["aria-describedby"] = "username-suffix"
+
     def clean_username(self):
         username = self.cleaned_data["username"].strip()
         if not username or " " in username:
             raise ValidationError("Usernames can't be blank or contain spaces.")
+        if self.suffix:
+            if "@" in username:
+                raise ValidationError(f"Leave out the @ part — @{self.suffix} is added for you.")
+            username = f"{username.lower()}@{self.suffix}"
+            if len(username) > 150:
+                raise ValidationError("That username is too long.")
         if User.objects.filter(username__iexact=username).exists():
             raise ValidationError("That username is already taken.")
         return username

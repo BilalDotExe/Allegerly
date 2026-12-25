@@ -1,10 +1,11 @@
-from django.db import transaction
+from businesses.db import atomic
 from django.core.exceptions import ValidationError
 from .models import DamageReport
 from audit.services import log as audit_log
+from ledger import posting
 
 
-@transaction.atomic
+@atomic
 def log_damage(item, quantity, date_reported, created_by, invoice_line=None, note='', request=None):
     if quantity <= 0:
         raise ValidationError("Damage quantity must be positive.")
@@ -29,7 +30,7 @@ def log_damage(item, quantity, date_reported, created_by, invoice_line=None, not
     )
 
     from inventory.services import create_stock_movement
-    create_stock_movement(
+    movement = create_stock_movement(
         item=item,
         movement_type='damage',
         quantity=-quantity,
@@ -37,6 +38,7 @@ def log_damage(item, quantity, date_reported, created_by, invoice_line=None, not
         created_by=created_by,
         source=report,
     )
+    posting.post_damage(report, movement, user=created_by)
 
     audit_log(created_by, 'damage_logged', report, request=request)
 

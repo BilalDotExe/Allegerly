@@ -1,0 +1,10 @@
+{% load money_filters %}<table class="{% if compact %}expand-lines{% else %}table data-table{% endif %} ledger-lines">
+  <thead><tr><th scope="col">Account</th><th scope="col">Note</th><th scope="col" class="text-end">Debit</th><th scope="col" class="text-end">Credit</th></tr></thead>
+  <tbody>{% for line in lines %}<tr>
+    <td{% if line.credit %} class="ledger-credit-account"{% endif %}><a href="{% url 'ledger:account_ledger' line.account_id %}"><span class="ledger-code">{{ line.account.code }}</span> {{ line.account.name }}</a></td>
+    <td class="text-secondary">{{ line.memo|default:"" }}{% if line.customer %}{% if line.memo %} · {% endif %}{{ line.customer.name }}{% elif line.vendor %}{% if line.memo %} · {% endif %}{{ line.vendor.name }}{% endif %}</td>
+    <td class="text-end cell-money">{% if line.debit %}{{ line.debit|usd }}{% endif %}</td>
+    <td class="text-end cell-money">{% if line.credit %}{{ line.credit|usd }}{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+  {% if totals %}<tfoot><tr class="stmt-total"><th scope="row" colspan="2">Total</th><td class="text-end">{{ total_debit|usd }}</td><td class="text-end">{{ total_credit|usd }}</td></tr></tfoot>{% endif %}
+</table>

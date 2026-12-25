@@ -1,9 +1,8 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}{{ expense_report.report_number }} | Allegderly{% endblock %}
+{% block title %}{{ expense_report.report_number }} | Alledgerly{% endblock %}
 {% block content %}
 <div class="page-heading detail-heading">
   <div>
-    <div class="eyebrow">EXPENSES</div>
     <h1>{{ expense_report.report_number }}</h1>
     <p class="page-subtitle">{{ expense_report.name }}</p>
   </div>
@@ -12,47 +11,34 @@
   </div>
 </div>
 
-<div class="card mb-4"><div class="card-body">
-  <div class="row">
-    <div class="col-md-6">
-      <p><strong>Title:</strong> {{ expense_report.name }}</p>
-      <p><strong>Date:</strong> {{ expense_report.report_date|date:"M j, Y" }}</p>
-      <p><strong>Notes:</strong> {{ expense_report.notes|default:"—" }}</p>
-    </div>
-    <div class="col-md-6">
-      <p><strong>Lines:</strong> {{ line_count }}</p>
-      <p><strong>Total:</strong> {{ expense_report.total|usd }}</p>
-      <p><strong>Created by:</strong> {{ expense_report.created_by.get_username }}</p>
-      <p><strong>Created:</strong> {{ expense_report.created_at|date:"M j, Y g:i a" }}</p>
-    </div>
-  </div>
-</div></div>
+<div class="summary-strip">
+  <div class="summary-card"><span>Total</span><strong>{{ expense_report.total|usd }}</strong></div>
+  <div class="summary-card"><span>Expense date</span><strong>{{ expense_report.report_date|date:"M j, Y" }}</strong></div>
+  <div class="summary-card"><span>Lines</span><strong>{{ lines|length }}</strong></div>
+  <div class="summary-card"><span>Entered by</span><strong>{{ expense_report.created_by.get_username }}</strong></div>
+</div>
+{% if expense_report.notes %}<p class="form-page-lede">{{ expense_report.notes|linebreaksbr }}</p>{% endif %}
 
-{% for group in groups %}
-<section class="table-panel" aria-label="{{ group.category|default:'Uncategorised' }} lines">
-  <div class="table-heading"><div><h2>{{ group.category|default:"Uncategorised" }}</h2><p>{{ group.lines|length }} line{{ group.lines|length|pluralize }} in this category</p></div></div>
+<section class="table-panel" aria-label="Expense lines">
+  <div class="table-heading"><div><h2>Lines</h2><p>Everything paid for on this expense</p></div></div>
   <div class="table-responsive"><table class="table data-table">
-    <thead><tr><th scope="col">#</th><th scope="col">Description</th><th scope="col">Reference</th><th scope="col" class="text-end">Amount</th></tr></thead>
+    <thead><tr><th scope="col" class="col-line">#</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col">Reference</th><th scope="col" class="text-end">Amount</th></tr></thead>
     <tbody>
-      {% for line in group.lines %}
-      <tr>
-        <td>{{ line.line_no }}</td>
-        <td class="cell-strong">{{ line.description }}</td>
-        <td>{{ line.reference|default:"—" }}</td>
-        <td class="text-end cell-money">{{ line.amount|usd }}</td>
-      </tr>
-      {% endfor %}
-      <tr><td></td><td class="cell-strong">Category total</td><td></td><td class="text-end cell-money">{{ group.total|usd }}</td></tr>
+      {% for line in lines %}<tr><td class="col-line">{{ forloop.counter }}</td><td>{{ line.category|default:"—" }}</td><td class="cell-strong">{{ line.description|default:"—" }}</td><td>{{ line.reference|default:"—" }}</td><td class="text-end cell-balance">{{ line.amount|usd }}</td></tr>
+      {% empty %}<tr><td colspan="5"><div class="list-empty-state"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><span><strong>No lines</strong><small>Edit this expense to add some.</small></span></div></td></tr>{% endfor %}
     </tbody>
   </table></div>
 </section>
-{% empty %}
-<section class="table-panel" aria-label="Expense lines">
-  <div class="table-responsive"><table class="table data-table"><tbody>
-    <tr><td><div class="list-empty-state"><span class="empty-mark">⌕</span><span><strong>No lines on this report</strong><small>Use Edit to add what the money was spent on.</small></span></div></td></tr>
-  </tbody></table></div>
-</section>
-{% endfor %}
 
+{% if category_totals|length > 1 %}
+<section class="table-panel" aria-label="Totals by category">
+  <div class="table-heading"><div><h2>By category</h2><p>Subtotal for each category on this expense</p></div></div>
+  <div class="table-responsive"><table class="table data-table">
+    <thead><tr><th scope="col">Category</th><th scope="col" class="text-end">Lines</th><th scope="col" class="text-end">Subtotal</th></tr></thead>
+    <tbody>{% for row in category_totals %}<tr><td class="cell-strong">{{ row.category|default:"No category" }}</td><td class="text-end">{{ row.count }}</td><td class="text-end cell-balance">{{ row.total|usd }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% load ledger_tags %}{% journal_panel expense_report %}
 <a href="{% url 'expenses:list' %}" class="page-back">← Back to Expenses</a>
 {% endblock %}

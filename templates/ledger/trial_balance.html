@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load money_filters static %}
+{% block title %}Trial balance | Alledgerly{% endblock %}
+{% block content %}
+{% include "ledger/_statement_head.html" with title="Trial balance" subtitle="Every account's balance in its debit or credit column. The two totals must match." single_date=True %}
+{% with r=report %}
+<section class="table-panel statement" aria-label="Trial balance">
+  <div class="table-heading"><div><h2>On {{ r.as_of|date:"M j, Y" }}</h2><p>{{ r.rows|length }} account{{ r.rows|length|pluralize }} with a balance</p></div>
+    {% if r.balances %}<span class="status-pill status-pill-paid">Balanced</span>{% else %}<span class="status-pill status-pill-voided">Out of balance</span>{% endif %}</div>
+  <div class="table-responsive"><table class="table data-table stmt-table">
+    <thead><tr><th scope="col" class="col-code">Code</th><th scope="col">Account</th><th scope="col" class="text-end">Debit</th><th scope="col" class="text-end">Credit</th></tr></thead>
+    <tbody>
+      {% for row in r.rows %}<tr><td class="ledger-code">{{ row.account.code }}</td><td><a href="{% url 'ledger:account_ledger' row.account.pk %}">{{ row.account.name }}</a></td><td class="text-end cell-money">{% if row.debit %}{{ row.debit|usd }}{% endif %}</td><td class="text-end cell-money">{% if row.credit %}{{ row.credit|usd }}{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="4"><div class="list-empty-state"><span><strong>No balances yet</strong></span></div></td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr class="stmt-grand"><th scope="row" colspan="2">Total</th><td class="text-end">{{ r.total_debit|usd }}</td><td class="text-end">{{ r.total_credit|usd }}</td></tr></tfoot>
+  </table></div>
+</section>
+{% endwith %}
+
+<section class="table-panel" aria-labelledby="checks-title">
+  <div class="table-heading"><div><h2 id="checks-title">Health checks</h2><p>The journal compared with the app's own invoices, orders, credit notes and stock, as of today.</p></div></div>
+  <div class="table-responsive"><table class="table data-table">
+    <thead><tr><th scope="col">Check</th><th scope="col" class="text-end">Journal</th><th scope="col" class="text-end">App</th><th scope="col">Result</th></tr></thead>
+    <tbody>{% for c in checks %}<tr><td><span class="cell-strong">{{ c.label }}</span><span class="ledger-sub">{{ c.note }}</span></td><td class="text-end cell-money">{{ c.ledger|usd }}</td><td class="text-end cell-money">{{ c.expected|usd }}</td><td>{% if c.ok %}<span class="status-pill status-pill-paid">Matches</span>{% else %}<span class="status-pill status-pill-voided">Off by {{ c.ledger|sub:c.expected|usd }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/print-button.js' %}"></script><script src="{% static 'js/statement-tabs.js' %}"></script>{% endblock %}

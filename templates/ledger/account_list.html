@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load money_filters %}
+{% block title %}Accounts | Alledgerly{% endblock %}
+{% block content %}
+{% url 'ledger:account_create' as add_url %}{% include "partials/_page_heading.html" with title="Accounts" subtitle="Your chart of accounts: the buckets every journal line goes into, with today's balances." add_url=add_url add_label="New account" %}
+
+<div class="summary-strip">
+  <div class="summary-card"><span>Assets</span><strong>{{ sheet.total_assets|usd }}</strong></div>
+  <div class="summary-card"><span>Liabilities</span><strong>{{ sheet.total_liabilities|usd }}</strong></div>
+  <div class="summary-card"><span>Equity (with profit to date)</span><strong>{{ sheet.total_equity|usd }}</strong></div>
+  <div class="summary-card"><span>Net profit (all time)</span><strong class="{% if net_profit < 0 %}text-loss{% endif %}">{{ net_profit|usd }}</strong></div>
+</div>
+
+{% for group in groups %}
+<section class="table-panel" aria-labelledby="acct-{{ group.type }}">
+  <div class="table-heading"><div><h2 id="acct-{{ group.type }}">{{ group.label }}</h2><p>{{ group.subtitle }}</p></div>
+    <strong class="acct-group-total">{{ group.total|usd }}</strong></div>
+  <div class="table-responsive"><table class="table data-table acct-table">
+    <colgroup><col class="col-code"><col class="col-name"><col class="col-about"><col class="col-balance"><col class="col-action"></colgroup>
+    <thead><tr><th scope="col" class="col-code">Code</th><th scope="col">Account</th><th scope="col">About</th><th scope="col" class="text-end">Balance</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+      {% for account in group.accounts %}
+      <tr{% if not account.is_active %} class="is-muted"{% endif %}>
+        <td class="cell-date ledger-code">{{ account.code }}</td>
+        <td><a href="{% url 'ledger:account_ledger' account.pk %}">{{ account.name }}</a>{% if not account.is_active %} <span class="status-pill status-pill-inactive">Inactive</span>{% endif %}</td>
+        <td class="text-secondary cell-wide">{{ account.about }}</td>
+        <td class="text-end cell-balance">{{ account.current_balance|usd }}</td>
+        <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="{% url 'ledger:account_edit' account.pk %}" aria-label="Edit {{ account.name }}">Edit</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5"><div class="list-empty-state"><span><strong>No accounts</strong></span></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endfor %}
+{% endblock %}

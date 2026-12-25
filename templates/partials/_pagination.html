@@ -1,7 +1,28 @@
+{% load pagination_tags %}
 {% if page_obj and page_obj.paginator.num_pages > 1 %}
-<nav aria-label="Page navigation"><ul class="pagination justify-content-center">
-  <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">{% if page_obj.has_previous %}<a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Previous">&laquo;</a>{% else %}<span class="page-link">&laquo;</span>{% endif %}</li>
-  {% for number in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == number %}active{% endif %}"><a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ number }}">{{ number }}</a></li>{% endfor %}
-  <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">{% if page_obj.has_next %}<a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Next">&raquo;</a>{% else %}<span class="page-link">&raquo;</span>{% endif %}</li>
-</ul></nav>
+{# One pager for every list: "Showing x-y of n" on the left, controls on the right. #}
+{# Phones show Prev / "Page x of n" / Next; the numbered buttons need more room. #}
+<nav class="pager" aria-label="Pagination">
+  <p class="pager-summary">Showing <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong> of <strong>{{ page_obj.paginator.count }}</strong></p>
+  <div class="pager-controls">
+    {% if page_obj.has_previous %}
+    <a class="pager-btn pager-step" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span>Previous</span></a>
+    {% else %}
+    <span class="pager-btn pager-step is-disabled" aria-disabled="true"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span>Previous</span></span>
+    {% endif %}
+    <ul class="pager-pages">
+      {% for number in page_obj|page_window %}
+      {% if number|is_gap %}<li class="pager-gap" aria-hidden="true">…</li>
+      {% elif number == page_obj.number %}<li><span class="pager-btn is-current" aria-current="page"><span class="visually-hidden">Page </span>{{ number }}</span></li>
+      {% else %}<li><a class="pager-btn" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ number }}"><span class="visually-hidden">Page </span>{{ number }}</a></li>{% endif %}
+      {% endfor %}
+    </ul>
+    <span class="pager-compact" aria-hidden="true">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a class="pager-btn pager-step" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" rel="next"><span>Next</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+    {% else %}
+    <span class="pager-btn pager-step is-disabled" aria-disabled="true"><span>Next</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
+    {% endif %}
+  </div>
+</nav>
 {% endif %}

@@ -1,8 +1,12 @@
 {% if chart.has_data %}
-<div class="col-chart{% if chart.dense %} is-dense{% endif %}{% if chart.stacked %} is-stacked{% endif %}">
+<div class="col-chart{% if chart.dense %} is-dense{% endif %}{% if chart.stacked %} is-stacked{% endif %}{% if line %} is-line tone-{{ chart.legend.0.tone }}{% endif %}">
   <div class="cc-axis" aria-hidden="true">{% for t in chart.ticks %}<span style="bottom: {{ t.pct }}%">{{ t.label }}</span>{% endfor %}</div>
   <div class="cc-plot">
     <div class="cc-grid" aria-hidden="true">{% for t in chart.ticks %}<i style="bottom: {{ t.pct }}%"></i>{% endfor %}</div>
+    {% if line %}<svg class="cc-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polygon class="cc-line-area" points="{{ chart.area_points }}"></polygon>
+      <polyline class="cc-line-path" points="{{ chart.line_points }}" vector-effect="non-scaling-stroke"></polyline>
+    </svg>{% endif %}
     <div class="cc-cols">
       {% for col in chart.cols %}
       <div class="cc-col{% if col.current %} is-current{% endif %}{% if col.flip %} tip-left{% endif %}" tabindex="0" aria-label="{{ col.full }}, total {{ col.total }}">
@@ -12,7 +16,7 @@
           {% if chart.stacked %}<span class="tip-row tip-total">Total<b>{{ col.total }}</b></span>{% endif %}
         </div>
         <div class="cc-bars">
-          {% for bar in col.bars %}<span class="cc-bar tone-{{ bar.tone }}{% if bar.empty %} is-empty{% endif %}" style="height: {{ bar.pct }}%"></span>{% endfor %}
+          {% if line %}{% with bar=col.bars.0 %}<span class="cc-point" style="bottom: {{ bar.pct }}%"></span>{% endwith %}{% else %}{% for bar in col.bars %}<span class="cc-bar tone-{{ bar.tone }}{% if bar.empty %} is-empty{% endif %}{% if bar.base %} is-base{% endif %}{% if bar.cap %} is-cap{% endif %}" style="height: {{ bar.pct }}%"></span>{% endfor %}{% endif %}
         </div>
         <div class="cc-label">{{ col.label }}{% if col.sub %}<small>{{ col.sub }}</small>{% endif %}</div>
       </div>
@@ -20,7 +24,7 @@
     </div>
   </div>
 </div>
-{% if chart.legend|length > 1 %}<div class="chart-legend">{% for l in chart.legend %}<span><i class="dot tone-{{ l.tone }}"></i>{{ l.label }}</span>{% endfor %}</div>{% endif %}
+{% if chart.legend|length > 1 or chart.stacked %}<div class="chart-legend">{% for l in chart.legend %}<span><i class="dot tone-{{ l.tone }}"></i>{{ l.label }}</span>{% endfor %}</div>{% endif %}
 {% else %}
-<div class="empty-state chart-empty"><span class="empty-mark">–</span><span><strong>{{ empty_title|default:"Nothing to chart yet" }}</strong><small>{{ empty_text|default:"Data will appear here as it is recorded." }}</small></span></div>
+<div class="empty-state chart-empty"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-minus"></i></span><span><strong>{{ empty_title|default:"Nothing to chart yet" }}</strong><small>{{ empty_text|default:"Data will appear here as it is recorded." }}</small></span></div>
 {% endif %}

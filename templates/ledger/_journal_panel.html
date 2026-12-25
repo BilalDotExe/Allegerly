@@ -1,0 +1,21 @@
+{% if show %}{% load money_filters %}
+<section class="table-panel journal-panel" aria-labelledby="journal-panel-title">
+  <div class="table-heading"><div><h2 id="journal-panel-title">In the journal</h2><p>What this posted to the books. Only you can see this.</p></div>
+    <a class="panel-link" href="{% url 'ledger:journal' %}">Journal <span aria-hidden="true">→</span></a></div>
+  {% if entries %}
+  <div class="table-responsive"><table class="table data-table ledger-lines">
+    <thead><tr><th scope="col">Entry</th><th scope="col">Date</th><th scope="col">Account</th><th scope="col" class="text-end">Debit</th><th scope="col" class="text-end">Credit</th></tr></thead>
+    <tbody>{% for entry in entries %}{% for line in entry.lines.all %}
+      <tr{% if forloop.first and not forloop.parentloop.first %} class="journal-panel-break"{% endif %}>
+        <td>{% if forloop.first %}<a class="table-primary-link cell-link" href="{% url 'ledger:entry_detail' entry.pk %}">{{ entry.number }}</a><span class="ledger-sub">{{ entry.memo }}</span>{% endif %}</td>
+        <td class="cell-date">{% if forloop.first %}{{ entry.date|date:"M j, Y" }}{% endif %}</td>
+        <td{% if line.credit %} class="ledger-credit-account"{% endif %}><a href="{% url 'ledger:account_ledger' line.account_id %}"><span class="ledger-code">{{ line.account.code }}</span> {{ line.account.name }}</a></td>
+        <td class="text-end cell-money">{% if line.debit %}{{ line.debit|usd }}{% endif %}</td>
+        <td class="text-end cell-money">{% if line.credit %}{{ line.credit|usd }}{% endif %}</td>
+      </tr>{% endfor %}{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <div class="list-empty-state"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-book"></i></span><span><strong>Nothing posted</strong><small>Drafts post nothing. Issuing, paying or receiving writes the entries.</small></span></div>
+  {% endif %}
+</section>
+{% endif %}

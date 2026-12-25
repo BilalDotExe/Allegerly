@@ -1,56 +1,39 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Expenses | Allegderly{% endblock %}
+{% block title %}Expenses | Alledgerly{% endblock %}
 {% block content %}
-<div class="page-heading list-page-heading">
-  <div><div class="eyebrow">EXPENSES</div><h1>Expense Reports</h1><p class="page-subtitle">Write up money spent as a numbered report, grouped by category.</p></div>
-  <div class="page-actions">
-    <a class="btn btn-outline-primary export-button" href="?{{ export_query }}"><span aria-hidden="true">↓</span> Export CSV</a>
-    <a class="btn btn-primary app-primary-button" href="{% url 'expenses:create' %}"><span aria-hidden="true">＋</span> New Expense</a>
-  </div>
-</div>
+{% url 'expenses:create' as add_url %}{% include "partials/_page_heading.html" with title="Expenses" subtitle="What the business spends money on, month by month." add_url=add_url add_label="New Expense" export_query=export_query %}
+{% url 'expenses:list' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url filter_title="Find expenses" %}
 
-<section class="filter-panel" aria-label="Filter expense reports">
-  <div class="filter-heading"><div><h2>Find expense reports</h2><p>Narrow the list by date.</p></div></div>
-  <form method="get" class="filter-form">
-    <div class="filter-field"><label class="form-label" for="id_start_date">Start date</label>{{ form.start_date }}</div>
-    <div class="filter-field"><label class="form-label" for="id_end_date">End date</label>{{ form.end_date }}</div>
-    <div class="filter-actions"><button class="btn btn-primary" type="submit">Apply filters</button><a class="btn btn-outline-secondary" href="{% url 'expenses:list' %}">Clear</a></div>
-  </form>
-</section>
-
-<section class="table-panel" aria-label="Expense report list">
-  <div class="table-heading"><div><h2>All expense reports</h2><p>What was spent, when, and on which categories</p></div></div>
+<section class="table-panel" aria-label="Expense list">
+  <div class="table-heading"><div><h2>All expenses</h2><p>Newest first. Open a row to see its lines.</p></div></div>
   <div class="table-responsive"><table class="table data-table">
-    <thead><tr><th scope="col" class="col-expand"><span class="visually-hidden">Expand</span></th><th scope="col">Report</th><th scope="col">Title</th><th scope="col">Date</th><th scope="col" class="text-end">Lines</th><th scope="col" class="text-end">Total</th></tr></thead>
+    <thead><tr><th scope="col" class="col-expand"><span class="visually-hidden">Expand</span></th><th scope="col">Expense</th><th scope="col">Name</th><th scope="col">Date</th><th scope="col" class="text-end">Lines</th><th scope="col" class="text-end">Total</th></tr></thead>
     <tbody>
       {% for report in page_obj %}
       <tr class="expandable-row">
-        <td class="col-expand"><button type="button" class="row-expand" aria-expanded="false" aria-controls="expense-detail-{{ report.pk }}" aria-label="Expand {{ report.report_number }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></td>
+        <td class="col-expand"><button type="button" class="row-expand" aria-expanded="false" aria-controls="exp-detail-{{ report.pk }}" aria-label="Expand {{ report.report_number }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></td>
         <td><a class="table-primary-link cell-link" href="{% url 'expenses:detail' report.pk %}">{{ report.report_number }}</a></td>
         <td class="cell-strong">{{ report.name }}</td>
         <td class="cell-date">{{ report.report_date|date:"M j, Y" }}</td>
         <td class="text-end">{{ report.lines.all|length }}</td>
-        <td class="text-end cell-money">{{ report.total|usd }}</td>
+        <td class="text-end cell-balance">{{ report.total|usd }}</td>
       </tr>
-      <tr class="expand-detail" id="expense-detail-{{ report.pk }}" hidden>
+      <tr class="expand-detail" id="exp-detail-{{ report.pk }}" hidden>
         <td colspan="6">
           <div class="expand-card">
             <table class="expand-lines">
-              <thead><tr><th>Category</th><th>Description</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
-              <tbody>{% for line in report.lines.all %}<tr><td>{{ line.category|default:"—" }}</td><td>{{ line.description }}</td><td>{{ line.reference|default:"—" }}</td><td class="text-end">{{ line.amount|usd }}</td></tr>{% empty %}<tr><td colspan="4" class="text-secondary">No lines.</td></tr>{% endfor %}</tbody>
+              <thead><tr><th class="col-line">#</th><th>Category</th><th>Description</th><th class="text-end">Amount</th></tr></thead>
+              <tbody>{% for line in report.lines.all %}<tr><td class="col-line">{{ forloop.counter }}</td><td>{{ line.category|default:"—" }}</td><td>{{ line.description|default:"—" }}</td><td class="text-end">{{ line.amount|usd }}</td></tr>{% empty %}<tr><td colspan="4" class="text-secondary">No lines.</td></tr>{% endfor %}</tbody>
             </table>
             <div class="expand-side">
-              <dl>
-                <div><dt>Lines</dt><dd>{{ report.lines.all|length }}</dd></div>
-                <div class="is-total"><dt>Total</dt><dd>{{ report.total|usd }}</dd></div>
-              </dl>
-              <a class="btn btn-primary btn-sm app-primary-button" href="{% url 'expenses:detail' report.pk %}">Open full report <span aria-hidden="true">→</span></a>
+              <dl><div class="is-total"><dt>Total</dt><dd>{{ report.total|usd }}</dd></div></dl>
+              <a class="btn btn-primary btn-sm app-primary-button" href="{% url 'expenses:detail' report.pk %}">Open expense <span aria-hidden="true">→</span></a>
             </div>
           </div>
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6"><div class="list-empty-state"><span class="empty-mark">⌕</span><span><strong>No expense reports found</strong><small>Create an expense report to record what the business spent.</small></span></div></td></tr>
+      <tr><td colspan="6"><div class="list-empty-state"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><span><strong>No expenses found</strong><small>Try a different date range or add a new expense.</small></span></div></td></tr>
       {% endfor %}
     </tbody>
   </table></div>

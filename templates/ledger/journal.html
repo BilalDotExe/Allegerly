@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% load money_filters %}
+{% block title %}Journal | Alledgerly{% endblock %}
+{% block content %}
+{% url 'ledger:entry_create' as add_url %}{% include "partials/_page_heading.html" with title="Journal" subtitle="Every transaction in the books. Most entries are written for you when you invoice, get paid, buy, spend or move stock." add_url=add_url add_label="New entry" export_query=export_query %}
+
+{% if failed_checks %}
+<div class="ledger-alert" role="status">
+  <span class="ledger-alert-mark" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+  <div><strong>The books don't match the app in {{ failed_checks|length }} place{{ failed_checks|length|pluralize }}.</strong>
+    <ul>{% for check in failed_checks %}<li>{{ check.label }}: journal {{ check.ledger|usd }}, app {{ check.expected|usd }}</li>{% endfor %}</ul>
+    <a class="panel-link" href="{% url 'ledger:trial_balance' %}">See the checks <span aria-hidden="true">→</span></a></div>
+</div>
+{% endif %}
+
+<section class="filter-panel journal-filter" aria-label="Filter journal">
+  <div class="filter-heading"><div><h2>Find entries</h2><p>Narrow by date, account, kind or text.</p></div></div>
+  <form method="get" class="filter-form">
+    <div class="filter-field"><label class="form-label" for="{{ form.start_date.id_for_label }}">Start date</label>{{ form.start_date }}</div>
+    <div class="filter-field"><label class="form-label" for="{{ form.end_date.id_for_label }}">End date</label>{{ form.end_date }}</div>
+    <div class="filter-field"><label class="form-label" for="{{ form.account.id_for_label }}">Account</label>{{ form.account }}</div>
+    <div class="filter-field"><label class="form-label" for="{{ form.kind.id_for_label }}">Kind</label>{{ form.kind }}</div>
+    <div class="filter-field"><label class="form-label" for="{{ form.q.id_for_label }}">Search</label>{{ form.q }}</div>
+    <div class="filter-actions"><button class="btn btn-primary" type="submit">Apply filters</button><a class="btn btn-outline-secondary" href="{% url 'ledger:journal' %}">Clear</a></div>
+  </form>
+</section>
+
+<section class="table-panel" aria-label="Journal entries">
+  <div class="table-heading"><div><h2>Entries</h2><p>Newest first. Open a row to see its debits and credits.</p></div></div>
+  <div class="table-responsive"><table class="table data-table">
+    <thead><tr><th scope="col" class="col-expand"><span class="visually-hidden">Expand</span></th><th scope="col">Entry</th><th scope="col">Date</th><th scope="col">What happened</th><th scope="col">From</th><th scope="col">Kind</th><th scope="col" class="text-end">Amount</th></tr></thead>
+    <tbody>
+      {% for entry in page_obj %}
+      <tr class="expandable-row">
+        <td class="col-expand"><button type="button" class="row-expand" aria-expanded="false" aria-controls="je-detail-{{ entry.pk }}" aria-label="Expand {{ entry.number }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></td>
+        <td><a class="table-primary-link cell-link" href="{% url 'ledger:entry_detail' entry.pk %}">{{ entry.number }}</a></td>
+        <td class="cell-date">{{ entry.date|date:"M j, Y" }}</td>
+        <td class="cell-strong cell-wide">{{ entry.memo|default:"—" }}</td>
+        <td>{% if entry.link %}{% if entry.link.url %}<a href="{{ entry.link.url }}">{{ entry.link.label }}</a>{% else %}{{ entry.link.label }}{% endif %}{% else %}<span class="text-secondary">Manual</span>{% endif %}</td>
+        <td><span class="status-pill status-pill-{{ entry.tone }}">{{ entry.get_kind_display }}</span></td>
+        <td class="text-end cell-balance">{{ entry.amount|usd }}</td>
+      </tr>
+      <tr class="expand-detail" id="je-detail-{{ entry.pk }}" hidden>
+        <td colspan="7">
+          <div class="expand-card">
+            {% include "ledger/_entry_lines.html" with lines=entry.lines.all compact=True %}
+            <div class="expand-side">
+              <dl><div class="is-total"><dt>Total</dt><dd>{{ entry.amount|usd }}</dd></div></dl>
+              <a class="btn btn-primary btn-sm app-primary-button" href="{% url 'ledger:entry_detail' entry.pk %}">Open entry <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">
+        {% if has_entries %}
+        <div class="list-empty-state"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><span><strong>No entries found</strong><small>Try different filters.</small></span></div>
+        {% else %}
+        <div class="list-empty-state"><span class="empty-mark" aria-hidden="true"><i class="fa-solid fa-book"></i></span><span><strong>The journal is empty</strong><small>Entries appear here as soon as you issue an invoice, record a payment or add an expense.</small></span></div>
+        {% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% include "partials/_pagination.html" %}
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/row-expand.js' %}"></script>{% endblock %}

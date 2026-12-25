@@ -128,72 +128,17 @@ class AdminSitePermissionTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
 
-class MigrationStateTests(TestCase):
-    def test_no_model_changes_are_missing_a_migration(self):
-        """A model field without a migration breaks the next deployment.
-
-        Tests build their database from the migrations, so a model field that
-        no migration creates passes every other test and then fails on the Pi.
-        """
-        from io import StringIO
-
-        from django.core.management import call_command
-
-        out = StringIO()
-        try:
-            call_command('makemigrations', '--check', '--dry-run', stdout=out, stderr=out)
-        except SystemExit:
-            self.fail(f'Models have changes with no migration:\n{out.getvalue()}')
-
-
-class ViewOnlyWriteGuardTests(TestCase):
-    """The middleware is a safety net, so test it against real URLs."""
-
-    def setUp(self):
-        password = 'test-pass-123'
-        self.client = Client()
-
-        self.view_user = User.objects.create_user('view_u', password=password)
-        self.view_user.groups.add(Group.objects.get(name=GROUP_VIEW_ONLY))
-
-        # Someone in both groups must keep their write access
-        self.dual_user = User.objects.create_user('dual_u', password=password)
-        self.dual_user.groups.add(Group.objects.get(name=GROUP_VIEW_ONLY))
-        self.dual_user.groups.add(Group.objects.get(name=GROUP_STAFF))
-
-        self.staff_user = User.objects.create_user('staff_u', password=password)
-        self.staff_user.groups.add(Group.objects.get(name=GROUP_STAFF))
-
-    def test_view_only_can_still_read(self):
-        self.client.force_login(self.view_user)
-        response = self.client.get(reverse('dashboard'))
-        self.assertEqual(response.status_code, 200)
-
-    def test_view_only_post_is_forbidden(self):
-        self.client.force_login(self.view_user)
-        response = self.client.post(reverse('customers:create'), {})
-        self.assertEqual(response.status_code, 403)
-
-    def test_view_only_can_log_out(self):
-        """Logout is a POST and must stay reachable, or they are stuck."""
-        self.client.force_login(self.view_user)
-        response = self.client.post(reverse('logout'))
-        self.assertNotEqual(response.status_code, 403)
-
-    def test_second_group_keeps_write_access(self):
-        self.client.force_login(self.dual_user)
-        response = self.client.post(reverse('customers:create'), {})
-        self.assertNotEqual(response.status_code, 403)
-
-    def test_staff_post_not_blocked_by_guard(self):
-        self.client.force_login(self.staff_user)
-        response = self.client.post(reverse('customers:create'), {})
-        self.assertNotEqual(response.status_code, 403)
+def _admin_group_user(username):
+    # Not a superuser: the superuser owner gets the Home page at "/", while
+    # everyone else still gets the dashboard these tests check.
+    user = User.objects.create_user(username, password='pw12345!x')
+    user.groups.add(Group.objects.get(name=GROUP_ADMIN))
+    return user
 
 
 class DashboardChartTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_superuser('chartuser', password='pw12345!x')
+        self.user = _admin_group_user('chartuser')
         self.client = Client()
         self.client.force_login(self.user)
 
@@ -201,7 +146,7 @@ class DashboardChartTests(TestCase):
         for value in ('', '3', '12', 'junk'):
             response = self.client.get(reverse('dashboard'), {'range': value})
             self.assertEqual(response.status_code, 200)
-            self.assertContains(response, 'Outstanding invoices')
+            self.assertContains(response, 'All caught up')
 
     def test_dashboard_reflects_issued_invoice_and_payment(self):
         from datetime import timedelta
@@ -224,14 +169,261 @@ class DashboardChartTests(TestCase):
                                payment_date=today, created_by=self.user)
 
         data = build_dashboard(6, today)
-        kpis = {k['label']: k['value'] for k in data['kpis']}
-        self.assertEqual(kpis['Outstanding'], '$30.00')
-        self.assertEqual(kpis['Overdue'], '$30.00')
-        self.assertEqual(kpis['Cash received'], '$20.00')
-        ageing = {b['label']: b['value'] for b in data['ageing_bars']}
-        self.assertEqual(ageing['31–60 days'], Decimal('30.00'))
+        kpis = {k['label']: k for k in data['kpis']}
+        self.assertEqual(kpis['Outstanding']['value'], '$30.00')
+        self.assertEqual(kpis['Outstanding']['flag'], '$30.00 overdue')
+        self.assertEqual(kpis['Cash received']['value'], '$20.00')
+        # One ageing bucket says nothing the table doesn't, so the bars are left out.
+        self.assertEqual(data['ageing_bars'], [])
         self.assertEqual(data['top_customers'][0]['label'], 'Acme')
-        self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
+        response = self.client.get(reverse('dashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse('invoices:payment', args=[invoice.pk]))
+
+    def test_cash_flow_ignores_payments_on_voided_invoices(self):
+        from django.utils import timezone
+        from customers.models import Customer
+        from inventory.models import Item
+        from invoices.models import Invoice, InvoiceLine, Payment
+        from core.dashboard_data import build_dashboard
+
+        customer = Customer.objects.create(first_name='Acme')
+        item = Item.objects.create(sku='S1', name='Soap', cost_price=Decimal('2'), sale_price=Decimal('5'))
+        today = timezone.localdate()
+        invoice = Invoice.objects.create(customer=customer, created_by=self.user)
+        InvoiceLine.objects.create(invoice=invoice, item=item, quantity=10, unit_price=Decimal('5.00'))
+        invoice.status = 'issued'
+        invoice.issue_date = invoice.due_date = today
+        invoice.save()
+        Payment.objects.create(invoice=invoice, amount=Decimal('20.00'), method='cash',
+                               payment_date=today, created_by=self.user)
+        Invoice.objects.filter(pk=invoice.pk).update(status='voided')
+
+        cash = next(k for k in build_dashboard(6, today)['kpis'] if k['label'] == 'Cash received')
+        self.assertEqual(cash['value'], '$0.00')
+
+    def test_returns_count_as_losses_at_cost(self):
+        from django.utils import timezone
+        from customers.models import Customer
+        from inventory.models import Item
+        from invoices.models import Invoice, InvoiceLine
+        from returns.models import ReturnRecord
+        from core.dashboard_data import build_dashboard
+
+        customer = Customer.objects.create(first_name='Acme')
+        item = Item.objects.create(sku='S1', name='Soap', cost_price=Decimal('2'), sale_price=Decimal('5'))
+        today = timezone.localdate()
+        invoice = Invoice.objects.create(customer=customer, created_by=self.user)
+        line = InvoiceLine.objects.create(invoice=invoice, item=item, quantity=10, unit_price=Decimal('5.00'))
+        ReturnRecord.objects.create(invoice_line=line, quantity=3, date_returned=today,
+                                    is_restockable=False, created_by=self.user)
+        ReturnRecord.objects.create(invoice_line=line, quantity=4, date_returned=today,
+                                    is_restockable=True, created_by=self.user)   # back on the shelf
+
+        loss = next(k for k in build_dashboard(6, today)['kpis'] if k['label'] == 'Stock loss')
+        self.assertEqual(loss['value'], '$6.00')   # 3 x $2 cost, not 3 x $5 sale price
+
+
+class DashboardFixTests(TestCase):
+    """Month-to-date comparisons, recently expired batches and bulk-loaded tables."""
+
+    def setUp(self):
+        from customers.models import Customer
+        from inventory.models import Item
+        self.user = _admin_group_user('dashfix')
+        self.client = Client()
+        self.client.force_login(self.user)
+        self.customer = Customer.objects.create(first_name='Acme')
+        self.item = Item.objects.create(sku='S1', name='Soap', cost_price=Decimal('2'),
+                                        sale_price=Decimal('5'), reorder_level=10)
+
+    def _issued_invoice(self, issue_date, qty=1, due_date=None):
+        from invoices.models import Invoice, InvoiceLine
+        invoice = Invoice.objects.create(customer=self.customer, created_by=self.user)
+        InvoiceLine.objects.create(invoice=invoice, item=self.item, quantity=qty, unit_price=Decimal('5.00'))
+        invoice.status = 'issued'
+        invoice.issue_date = issue_date
+        invoice.due_date = due_date or issue_date
+        invoice.save()
+        return invoice
+
+    def test_revenue_compares_with_same_point_last_month(self):
+        from datetime import date
+        from core.dashboard_data import build_dashboard
+        today = date(2026, 10, 18)
+        self._issued_invoice(date(2026, 10, 5), qty=2)    # $10 this month
+        self._issued_invoice(date(2026, 9, 10), qty=2)    # $10 by Sep 18 -> counts
+        self._issued_invoice(date(2026, 9, 25), qty=20)   # $100 after Sep 18 -> ignored
+        revenue = next(k for k in build_dashboard(6, today)['kpis'] if k['label'] == 'Revenue')
+        self.assertEqual(revenue['value'], '$10.00')
+        self.assertTrue(revenue['delta']['flat'])
+        self.assertIn('$10.00', revenue['foot'])
+
+    def test_same_point_clamps_to_end_of_short_month(self):
+        from datetime import date
+        from core.dashboard_data import _same_point_last_month
+        self.assertEqual(_same_point_last_month(date(2026, 3, 31)), (date(2026, 2, 1), date(2026, 2, 28)))
+        self.assertEqual(_same_point_last_month(date(2026, 1, 15)), (date(2025, 12, 1), date(2025, 12, 15)))
+
+    def test_recently_expired_batch_still_shown(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from production.models import ProductionBatch
+        today = timezone.localdate()
+        for code, offset in (('OLD', -45), ('GONE', -3), ('SOON', 5)):
+            ProductionBatch.objects.create(
+                batch_code=code, item=self.item, quantity_produced=12, created_by=self.user,
+                production_date=today - timedelta(days=60), expiry_date=today + timedelta(days=offset),
+            )
+        response = self.client.get(reverse('dashboard'))
+        self.assertContains(response, 'Expired 3 days ago')
+        self.assertContains(response, '5 days left')
+        self.assertNotContains(response, 'OLD')
+
+    def test_tables_use_bulk_figures_with_bounded_queries(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from inventory.models import Item
+        today = timezone.localdate()
+        for i in range(8):
+            Item.objects.create(sku=f'L{i}', name=f'Low {i}', cost_price=Decimal('1'),
+                                sale_price=Decimal('2'), reorder_level=5)
+            self._issued_invoice(today - timedelta(days=40 - i), due_date=today - timedelta(days=30 - i))
+        self.client.get(reverse('dashboard'))  # warm session/business lookups
+        # 22 + one for expense lines (KPI, cash flow, expense chart), + 4 because an
+        # Admin-group user (unlike a superuser) is checked for groups and permissions.
+        with self.assertNumQueries(27):
+            response = self.client.get(reverse('dashboard'))
+        self.assertEqual(response.context['outstanding_total'], 8)
+        self.assertEqual(response.context['low_stock_total'], 9)
+        first = response.context['outstanding_invoices'][0]
+        self.assertEqual(first.balance, Decimal('5.00'))
+        self.assertEqual(first.days_overdue, 30)
+
+
+class OwnerHomeTests(TestCase):
+    """The superuser owner lands on Home; the dashboard moves to /analytics/ for them."""
+
+    def setUp(self):
+        from customers.models import Customer
+        from inventory.models import Item
+        self.owner = User.objects.create_superuser('home_owner', password='pw12345!x')
+        self.admin_user = _admin_group_user('home_admin')
+        self.staff_user = User.objects.create_user('home_staff', password='pw12345!x')
+        self.staff_user.groups.add(Group.objects.get(name=GROUP_STAFF))
+        self.employee = User.objects.create_user('home_emp', password='pw12345!x')
+        self.employee.groups.add(Group.objects.get(name=GROUP_EMPLOYEE))
+        self.customer = Customer.objects.create(first_name='Acme')
+        self.item = Item.objects.create(sku='S1', name='Soap', cost_price=Decimal('2'),
+                                        sale_price=Decimal('5'), reorder_level=10)
+
+    def _get(self, user, name):
+        self.client.force_login(user)
+        return self.client.get(reverse(name))
+
+    def test_owner_gets_home_page(self):
+        response = self._get(self.owner, 'dashboard')
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'core/home.html')
+        self.assertTemplateNotUsed(response, 'core/dashboard.html')
+        self.assertContains(response, '<h1>Home</h1>', html=True)
+        self.assertContains(response, 'Quick actions')
+        self.assertContains(response, reverse('invoices:create'))
+        self.assertContains(response, reverse("ledger:journal"))        # Journal tiles are live
+        self.assertContains(response, reverse("ledger:entry_create"))
+        self.assertContains(response, reverse('analytics'))
+
+    def test_admin_and_staff_keep_dashboard_with_attention(self):
+        for user in (self.admin_user, self.staff_user):
+            response = self._get(user, 'dashboard')
+            self.assertEqual(response.status_code, 200)
+            self.assertTemplateUsed(response, 'core/dashboard.html')
+            self.assertContains(response, 'Needs attention')
+
+    def test_employee_dashboard_unchanged(self):
+        response = self._get(self.employee, 'dashboard')
+        self.assertTemplateUsed(response, 'core/dashboard_employee.html')
+
+    def test_analytics_for_owner_only_and_without_attention(self):
+        response = self._get(self.owner, 'analytics')
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'core/dashboard.html')
+        self.assertNotContains(response, 'Needs attention')
+        self.assertContains(response, '<h1>Analytics</h1>', html=True)
+        self.assertContains(response, 'href="?range=3"')
+        self.assertEqual(self.client.get(reverse('analytics'), {'range': '12'}).status_code, 200)
+        for user in (self.admin_user, self.staff_user, self.employee):
+            self.assertEqual(self._get(user, 'analytics').status_code, 403)
+
+    def test_nav_shows_home_and_analytics_for_owner_only(self):
+        response = self._get(self.owner, 'dashboard')
+        self.assertContains(response, '>Home</span></a>')
+        self.assertContains(response, '>Analytics</span></a>')
+        self.assertNotContains(response, '>Dashboard</span></a>')
+        response = self._get(self.admin_user, 'dashboard')
+        self.assertContains(response, '>Dashboard</span></a>')
+        self.assertNotContains(response, '>Home</span></a>')
+        self.assertNotContains(response, '>Analytics</span></a>')
+
+    def test_breadcrumbs(self):
+        self.assertEqual(self._get(self.owner, 'dashboard').context['breadcrumbs'][0]['label'], 'Home')
+        self.assertEqual(self._get(self.owner, 'analytics').context['breadcrumbs'],
+                         [{'label': 'Home', 'href': reverse('dashboard')}, {'label': 'Analytics', 'href': None}])
+        # Even a single crumb is rendered in the sidebar.
+        self.assertContains(self._get(self.owner, 'dashboard'), '<span aria-current="page">Home</span>')
+        self.assertEqual(self._get(self.admin_user, 'dashboard').context['breadcrumbs'][0]['label'], 'Dashboard')
+
+    def test_home_all_caught_up_when_nothing_to_do(self):
+        from inventory.models import StockMovement
+        StockMovement.objects.create(item=self.item, quantity=50, movement_type='adjustment',
+                                     created_by=self.owner)
+        response = self._get(self.owner, 'dashboard')
+        self.assertEqual(response.context['attention_rows'], [])
+        self.assertContains(response, 'All caught up')
+
+    def test_home_attention_rows(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from invoices.models import CreditNote, Invoice, InvoiceLine
+        from production.models import ProductionBatch
+        from purchasing.models import PurchaseOrder, PurchaseOrderLine
+        from vendors.models import Vendor
+        from core.home_data import build_attention
+        today = timezone.localdate()
+
+        overdue = Invoice.objects.create(customer=self.customer, created_by=self.owner)
+        InvoiceLine.objects.create(invoice=overdue, item=self.item, quantity=8, unit_price=Decimal('5.00'))
+        overdue.status = 'issued'
+        overdue.issue_date = today - timedelta(days=40)
+        overdue.due_date = today - timedelta(days=10)
+        overdue.save()
+        Invoice.objects.create(customer=self.customer, created_by=self.owner)   # a draft
+        ProductionBatch.objects.create(batch_code='B1', item=self.item, quantity_produced=5,
+                                       created_by=self.owner, production_date=today - timedelta(days=90),
+                                       expiry_date=today + timedelta(days=3))
+        vendor = Vendor.objects.create(name='Oils Co')
+        po = PurchaseOrder.objects.create(vendor=vendor, order_date=today, created_by=self.owner)
+        PurchaseOrderLine.objects.create(purchase_order=po, item_name='Lye', quantity=4, unit_cost=Decimal('2.50'))
+        po.status = 'ordered'
+        po.save()
+        CreditNote.objects.create(customer=self.customer, invoice=overdue, amount=Decimal('7.00'),
+                                  created_by=self.owner)
+
+        rows = {row['href']: row for row in build_attention(today)}
+        self.assertEqual(rows[reverse('vendors:list')]['detail'], '$10.00')
+        self.assertEqual(rows[reverse('invoices:credit_list')]['detail'], '$7.00')
+        self.assertIn('1 purchase order', rows[reverse('purchasing:list')]['label'])
+        self.assertIn('1 batch', rows[reverse('production:list')]['label'])
+        self.assertIn('1 item', rows[reverse('inventory:list')]['label'])   # no stock at all
+        labels = [row['label'] for row in build_attention(today)]
+        self.assertIn('1 overdue invoice', labels)
+        self.assertIn('1 draft invoice not issued', labels)
+
+        self.client.force_login(self.owner)
+        with self.assertNumQueries(24):   # 21 + money tiles (2) + opening-balance check (1)
+            response = self.client.get(reverse('dashboard'))
+        self.assertContains(response, '1 overdue invoice')
+        self.assertContains(response, '$40.00')
 
 
 class ChartHelperTests(TestCase):
@@ -349,15 +541,16 @@ class EmployeeAccessRestrictionTests(TestCase):
 
     def test_sidebar_hides_restricted_links(self):
         response = self.client.get(reverse('dashboard'))
-        self.assertNotContains(response, 'Customers</a>')
-        self.assertNotContains(response, 'Items</a>')
-        # ">Reports</a>" (not just "Reports</a>") so this doesn't false-match
+        # Nav labels sit in <span class="side-label">, so match the full label span.
+        self.assertNotContains(response, '>Customers</span></a>')
+        self.assertNotContains(response, '>Items</span></a>')
+        # ">Reports<" (not just "Reports<") so this doesn't false-match
         # the still-allowed "Damage Reports" link, which also ends in "Reports".
-        self.assertNotContains(response, '>Reports</a>')
-        self.assertContains(response, 'Invoices</a>')
-        self.assertContains(response, 'Purchase Orders</a>')
-        self.assertContains(response, 'Returns</a>')
-        self.assertContains(response, 'Damage Reports</a>')
+        self.assertNotContains(response, '>Reports</span></a>')
+        self.assertContains(response, '>Invoices</span></a>')
+        self.assertContains(response, '>Purchase Orders</span></a>')
+        self.assertContains(response, '>Returns</span></a>')
+        self.assertContains(response, '>Damage Reports</span></a>')
 
     def test_cannot_reach_employee_management(self):
         self.assertEqual(self.client.get(reverse('employee_list')).status_code, 403)

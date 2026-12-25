@@ -1,11 +1,15 @@
 from django.contrib import messages
 from django.contrib.auth.models import Group, User
 from django.contrib.auth.views import LoginView, LogoutView
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Sum
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from businesses.forms import BusinessLoginForm
+from businesses.middleware import BUSINESS_SESSION_KEY
+from businesses.models import Business
 from inventory.models import Item
 from .forms import CompanyProfileForm, EmployeeCreateForm, EmployeePasswordResetForm
 from .models import CompanyProfile
@@ -14,11 +18,21 @@ from .permissions import (
 )
 from invoices.models import Invoice
 from .dashboard_data import build_dashboard, build_employee_dashboard, parse_range
+from .home_data import build_attention, recent_activity
 from .utils import generate_temp_password, get_expiring_batches
 
 
 class AllegderlyLoginView(LoginView):
     template_name = 'registration/login.html'
+    authentication_form = BusinessLoginForm
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # BusinessMiddleware signs out any session that doesn't name a business,
+        # so the business found from the username must be stored on login.
+        if form.business_obj:
+            self.request.session[BUSINESS_SESSION_KEY] = form.business_obj.slug
+        return response
 
 
 class AllegderlyLogoutView(LogoutView):
@@ -27,9 +41,18 @@ class AllegderlyLogoutView(LogoutView):
 
 @group_required(GROUP_ADMIN)
 def account_settings(request):
-    form = CompanyProfileForm(request.POST or None, instance=CompanyProfile.load())
+    profile = CompanyProfile.load()
+    # A profile nobody has edited still holds the model's placeholder name; start
+    # from the business's real name so saving other fields never renames the top bar.
+    if request.business and profile.name == CompanyProfile._meta.get_field("name").default:
+        profile.name = request.business.name
+    form = CompanyProfileForm(request.POST or None, instance=profile)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        profile = form.save()
+        # The top bar shows Business.name (control database); invoices print
+        # CompanyProfile.name (this business's database). Keep them the same name.
+        if request.business and request.business.name != profile.name:
+            Business.objects.filter(pk=request.business.pk).update(name=profile.name)
         messages.success(request, "Company settings saved.")
         return redirect("account_settings")
     return render(request, "core/account_settings.html", {"form": form})
@@ -62,7 +85,8 @@ def employee_list(request):
 
 @superuser_required
 def employee_create(request):
-    form = EmployeeCreateForm(request.POST or None)
+    business = getattr(request, "business", None)
+    form = EmployeeCreateForm(request.POST or None, suffix=business.suffix if business else "")
     if request.method == "POST" and form.is_valid():
         password = form.cleaned_data["password"] or generate_temp_password()
         employee = User.objects.create_user(
@@ -130,24 +154,73 @@ def employee_delete(request, pk):
 def dashboard(request):
     if is_employee(request.user):
         return render(request, "core/dashboard_employee.html", build_employee_dashboard())
-    items = Item.objects.all().order_by("name")
-    low_stock_items = [item for item in items if item.is_low_stock()]
+    if request.user.is_superuser:
+        return _owner_home(request)
+    return render(request, "core/dashboard.html", _dashboard_context(request, show_attention=True))
+
+
+@superuser_required
+def analytics(request):
+    """The owner's charts and KPIs. "Needs attention" lives on their Home page instead."""
+    return render(request, "core/dashboard.html", _dashboard_context(request, show_attention=False))
+
+
+def _owner_home(request):
+    from ledger.reports import money_snapshot, opening_balances_row
     today = timezone.localdate()
-    outstanding_invoices = list(
-        Invoice.objects.select_related("customer")
-        .filter(status__in=("issued", "paid"))
-        .order_by("due_date", "-created_at")
-    )
-    outstanding_invoices = [invoice for invoice in outstanding_invoices if invoice.balance_due > 0]
-    for invoice in outstanding_invoices:
-        invoice.days_overdue = max((today - invoice.due_date).days, 0) if invoice.due_date else 0
-    expiring_batches = get_expiring_batches().select_related("item")[:6]
+    money_tiles = money_snapshot()
+    attention_rows = build_attention(today)
+    opening_row = opening_balances_row(money_tiles)
+    if opening_row:
+        attention_rows.insert(0, opening_row)
+    return render(request, "core/home.html", {
+        "today": today,
+        "money_tiles": money_tiles,
+        "attention_rows": attention_rows,
+        "recent_activity": recent_activity(),
+    })
+
+
+def _dashboard_context(request, show_attention):
+    today = timezone.localdate()
     context = build_dashboard(parse_range(request.GET.get("range")), today)
-    return render(request, "core/dashboard.html", {
-        **context,
+    invoice_rows = context.pop("invoice_rows")
+
+    month = today.strftime("%b")
+    context["period_label"] = (f"{month} 1, {today.year}" if today.day == 1
+                               else f"{month} 1–{today.day}, {today.year}")
+    context["show_attention"] = show_attention
+    context["page_title"] = "Dashboard" if show_attention else "Analytics"
+    if not show_attention:
+        return context
+
+    # Stock and balances come from bulk queries; item.current_stock() and
+    # invoice.balance_due each cost queries per row, which adds up on the Pi.
+    items = Item.objects.filter(is_active=True).annotate(stock=Coalesce(Sum("movements__quantity"), 0)).order_by("name")
+    low_stock_items = [item for item in items if item.stock <= item.reorder_level]
+
+    open_rows = sorted(
+        (r for r in invoice_rows if r["balance"] > 0),
+        key=lambda r: (r["due_date"] is None, r["due_date"] or today),
+    )
+    shown = Invoice.objects.select_related("customer").in_bulk([r["id"] for r in open_rows[:6]])
+    outstanding_invoices = []
+    for row in open_rows[:6]:
+        invoice = shown[row["id"]]
+        invoice.balance = row["balance"]
+        invoice.days_overdue = max((today - row["due_date"]).days, 0) if row["due_date"] else 0
+        outstanding_invoices.append(invoice)
+
+    expiring_batches = list(get_expiring_batches(past_days=30).select_related("item")[:6])
+    for batch in expiring_batches:
+        batch.days_left = (batch.expiry_date - today).days
+        batch.days_ago = -batch.days_left
+
+    context.update({
         "low_stock_items": low_stock_items[:6],
         "low_stock_total": len(low_stock_items),
-        "outstanding_invoices": outstanding_invoices[:6],
-        "outstanding_total": len(outstanding_invoices),
+        "outstanding_invoices": outstanding_invoices,
+        "outstanding_total": len(open_rows),
         "expiring_batches": expiring_batches,
     })
+    return context

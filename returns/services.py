@@ -1,10 +1,11 @@
-from django.db import transaction
+from businesses.db import atomic
 from django.core.exceptions import ValidationError
 from .models import ReturnRecord
 from audit.services import log as audit_log
+from ledger import posting
 
 
-@transaction.atomic
+@atomic
 def log_return(
     invoice_line, quantity, date_returned, created_by, is_restockable=True,
     note='', request=None, resolution="apply", refund_method=None,
@@ -39,15 +40,11 @@ def log_return(
         created_by=created_by,
     )
 
-    if resolution == "refund" and refund_method:
-        credit_note.is_refunded = True
-        credit_note.refund_method = refund_method
-        credit_note.refund_date = date_returned
-        credit_note.save()
+    posting.post_credit_note(credit_note, user=created_by, date=date_returned)
 
     if is_restockable:
         from inventory.services import create_stock_movement
-        create_stock_movement(
+        movement = create_stock_movement(
             item=invoice_line.item,
             movement_type='return',
             quantity=quantity,
@@ -55,6 +52,12 @@ def log_return(
             created_by=created_by,
             source=record,
         )
+        posting.post_return_restock(record, movement, user=created_by)
+
+    if resolution == "refund" and refund_method:
+        # Same path as refunding from the credit note page, so it is posted too.
+        from invoices.services import refund_credit
+        refund_credit(credit_note, refund_method, date_returned, created_by, request=request)
 
     audit_log(created_by, 'return_logged', record, request=request)
 

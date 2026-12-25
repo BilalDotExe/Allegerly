@@ -18,4 +18,5 @@ urlpatterns = [
     path("production/", include("production.urls")),
     path("audit/", include("audit.urls")),
     path("reports/", include("reports.urls")),
+    path("journal/", include("ledger.urls")),
 ]
