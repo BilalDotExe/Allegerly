@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Production Report | Alledgerly{% endblock %}
+{% block title %}Production Report{% endblock %}
 {% block content %}
 {% include "partials/_page_heading.html" with title="Production Report" subtitle="Batches produced in the selected dates." %}
 {% url 'reports:production' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url %}

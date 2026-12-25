@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from core.permissions import is_admin
 
 
-class AllegderlyAdminAuthenticationForm(AdminAuthenticationForm):
+class OmniLedgerAdminAuthenticationForm(AdminAuthenticationForm):
     """Admin login must match the Admin group, not Django's is_staff flag."""
 
     def confirm_login_allowed(self, user):
@@ -20,7 +20,7 @@ class AllegderlyAdminAuthenticationForm(AdminAuthenticationForm):
             )
 
 
-class AllegderlyAdminSite(AdminSite):
+class OmniLedgerAdminSite(AdminSite):
     """
     /admin/ is Admin-group only (plus superusers).
 
@@ -28,10 +28,10 @@ class AllegderlyAdminSite(AdminSite):
     checks group permission — is_staff is not enough.
     """
 
-    site_header = "Alledgerly administration"
-    site_title = "Alledgerly admin"
+    site_header = "OmniLedger administration"
+    site_title = "OmniLedger admin"
     index_title = "Site administration"
-    login_form = AllegderlyAdminAuthenticationForm
+    login_form = OmniLedgerAdminAuthenticationForm
 
     def has_permission(self, request):
         return request.user.is_active and is_admin(request.user)

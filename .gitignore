@@ -2,7 +2,6 @@
 __pycache__/
 *.py[cod]
 *$py.class
-*.pyc
 
 # Virtual environments
 venv/
@@ -12,7 +11,7 @@ env/
 # Secrets and local config
 .env
 .env.*
-!.env. example
+!.env.example
 
 # Django and local data
 db.sqlite3

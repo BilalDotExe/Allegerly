@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters static %}
-{% block title %}Trial balance | Alledgerly{% endblock %}
+{% block title %}Trial balance{% endblock %}
 {% block content %}
 {% include "ledger/_statement_head.html" with title="Trial balance" subtitle="Every account's balance in its debit or credit column. The two totals must match." single_date=True %}
 {% with r=report %}

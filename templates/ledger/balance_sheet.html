@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters static %}
-{% block title %}Balance sheet | Alledgerly{% endblock %}
+{% block title %}Balance sheet{% endblock %}
 {% block content %}
 {% include "ledger/_statement_head.html" with title="Balance sheet" subtitle="What the business owns, what it owes, and what is left for the owner, on one day." single_date=True %}
 {% with r=report %}

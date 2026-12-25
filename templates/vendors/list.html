@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load phone_filters money_filters %}
-{% block title %}Vendors | Alledgerly{% endblock %}
+{% block title %}Vendors{% endblock %}
 {% block content %}
 {% url 'vendors:create' as add_url %}{% include "partials/_page_heading.html" with title="Vendors" subtitle="Manage supplier details and purchasing terms." add_url=add_url add_label="Add Vendor" %}
 <section class="table-panel" aria-label="All vendors">

@@ -22,7 +22,7 @@ from .home_data import build_attention, recent_activity
 from .utils import generate_temp_password, get_expiring_batches
 
 
-class AllegderlyLoginView(LoginView):
+class OmniLedgerLoginView(LoginView):
     template_name = 'registration/login.html'
     authentication_form = BusinessLoginForm
 
@@ -35,7 +35,7 @@ class AllegderlyLoginView(LoginView):
         return response
 
 
-class AllegderlyLogoutView(LogoutView):
+class OmniLedgerLogoutView(LogoutView):
     next_page = 'login'
 
 

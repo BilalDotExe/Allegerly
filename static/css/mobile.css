@@ -215,7 +215,7 @@
   .line-items-wrap { border: 0; border-radius: 0; overflow: visible; }
 }
 
-/* Phones: show only the business name; the Alledgerly logo and name are hidden.
+/* Phones: show only the business name; the OmniLedger logo and name are hidden.
    With no business (has-business missing) the logo stays so the bar is never empty.
    The light/dark switch moves from the top bar to the foot of the sidebar, and
    static/js/fit-business-name.js shrinks a long business name until it fits. */

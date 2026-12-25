@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters static %}
-{% block title %}Cash summary | Alledgerly{% endblock %}
+{% block title %}Cash summary{% endblock %}
 {% block content %}
 {% include "ledger/_statement_head.html" with title="Cash summary" subtitle="Where the money in cash and the bank came from, and where it went." %}
 {% with r=report %}

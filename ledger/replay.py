@@ -257,7 +257,3 @@ def check_journal():
         checks.append({'label': label, 'ledger': ledger, 'expected': expected,
                        'ok': ledger == expected, 'note': note})
     return checks
-
-
-def journal_is_healthy():
-    return all(check['ok'] for check in check_journal())

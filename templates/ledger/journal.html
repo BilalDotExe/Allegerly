@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Journal | Alledgerly{% endblock %}
+{% block title %}Journal{% endblock %}
 {% block content %}
 {% url 'ledger:entry_create' as add_url %}{% include "partials/_page_heading.html" with title="Journal" subtitle="Every transaction in the books. Most entries are written for you when you invoice, get paid, buy, spend or move stock." add_url=add_url add_label="New entry" export_query=export_query %}
 

@@ -1,5 +1,5 @@
 """
-ASGI config for allegderly project.
+ASGI config for omniledger project.
 
 It exposes the ASGI callable as a module-level variable named ``application``.
 
@@ -11,6 +11,6 @@ import os
 
 from django.core.asgi import get_asgi_application
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'allegderly.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'omniledger.settings')
 
 application = get_asgi_application()

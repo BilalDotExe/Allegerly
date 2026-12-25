@@ -43,11 +43,6 @@ def balances(start=None, end=None):
     return result
 
 
-def balance_of(key, end=None):
-    account = Account.objects.filter(key=key).first()
-    return account.balance(as_of=end) if account else ZERO
-
-
 def _rows(accounts, amounts):
     rows = [{'account': a, 'amount': amounts.get(a.pk, ZERO)} for a in accounts]
     # Keep accounts that have something in them, or are still in use.

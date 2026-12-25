@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Damages Report | Alledgerly{% endblock %}
+{% block title %}Damages Report{% endblock %}
 {% block content %}
 {% include "partials/_page_heading.html" with title="Damages Report" subtitle="Damage totals by item and individual records." %}
 {% url 'reports:damages' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url %}

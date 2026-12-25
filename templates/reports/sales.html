@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Sales Report | Alledgerly{% endblock %}
+{% block title %}Sales Report{% endblock %}
 {% block content %}
 {% include "partials/_page_heading.html" with title="Sales Report" subtitle="Invoiced sales for the selected dates." %}
 {% url 'reports:sales' as clear_url %}{% include "partials/_date_filter.html" with clear_url=clear_url %}

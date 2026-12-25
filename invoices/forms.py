@@ -1,7 +1,6 @@
 from django import forms
 from core.forms import BootstrapForm, BootstrapModelForm, TableRowFormMixin
-from .models import Invoice, InvoiceLine, Payment, CreditNote
-from customers.models import Customer
+from .models import Invoice, InvoiceLine, Payment
 from inventory.models import Item
 
 
@@ -57,17 +56,6 @@ class PaymentForm(BootstrapModelForm):
 
 class VoidInvoiceForm(BootstrapForm):
     reason = forms.CharField(max_length=255, label="Void reason")
-
-
-class ApplyCreditForm(BootstrapForm):
-    credit_note = forms.ModelChoiceField(queryset=CreditNote.objects.none(), label="Credit Note")
-    amount = forms.DecimalField(max_digits=10, decimal_places=2)
-
-    def __init__(self, customer, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["credit_note"].queryset = CreditNote.objects.filter(
-            customer=customer, is_applied=False, is_refunded=False
-        )
 
 
 class MarkRefundedForm(BootstrapForm):

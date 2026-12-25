@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Expiry Write-offs | Alledgerly{% endblock %}
+{% block title %}Expiry Write-offs{% endblock %}
 {% block content %}
 {% url 'inventory:expiry_create' as add_url %}{% include "partials/_page_heading.html" with title="Expiry Write-offs" subtitle="Stock written off after expiry." add_url=add_url add_label="New Write-off" %}
 <section class="table-panel" aria-label="All write-offs">

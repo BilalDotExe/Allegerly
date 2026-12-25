@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load money_filters %}
-{% block title %}Reverse {{ entry.number }} | Alledgerly{% endblock %}
+{% block title %}Reverse {{ entry.number }}{% endblock %}
 {% block content %}
 <a class="page-back page-back-top" href="{% url 'ledger:entry_detail' entry.pk %}">← Back to entry {{ entry.number }}</a>
 <h1 class="form-page-title">Reverse {{ entry.number }}</h1>
